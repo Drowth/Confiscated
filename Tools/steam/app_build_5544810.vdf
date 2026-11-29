@@ -1,8 +1,8 @@
 "AppBuild"
 {
 	"AppID" "5544810"
-	"Desc" "Demo build (set ContentRoot to the Demo_ build folder)"
-	"ContentRoot" "D:\Creative Stuff\Games\Confiscated\Builds\Demo_YYYY-MM-DD_HHMMSS\Windows\"
+	"Desc" "Steam demo 2026-11-29 (Demo_2026-11-29_134941)"
+	"ContentRoot" "D:\Creative Stuff\Games\Confiscated\Builds\Demo_2026-11-29_134941\Windows\"
 	"BuildOutput" "D:\Creative Stuff\Games\Confiscated\Builds\SteamPipeOutput\"
 	"Preview" "0"
 	"Depots"
