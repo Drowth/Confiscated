@@ -38,10 +38,12 @@ namespace Confiscated
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void RelaunchThroughSteam()
         {
-            try{if(SteamAPI.RestartAppIfNecessary(new AppId_t(AppId))){Application.Quit();return;}}
+            uint id=DemoBuild.On?DemoBuild.AppId:AppId;
+            if(id==0)return;
+            try{if(SteamAPI.RestartAppIfNecessary(new AppId_t(id))){Application.Quit();return;}}
             catch(Exception e){Debug.LogWarning("Steam check skipped: "+e.Message);return;}
-            // Start Steam now, so the boards exist (Init creates them) and stats load before the first ending.
-            Ensure().Init();
+            // Start Steam now, so the boards exist (Init creates them) and stats load before the first ending. The demo has no boards.
+            if(!DemoBuild.On)Ensure().Init();
         }
         #endif
 
@@ -49,13 +51,13 @@ namespace Confiscated
         static void Set(string status){Status=status;Changed?.Invoke();}
         /// <summary>The three ranked categories, in the order the title screen's Leaderboards card shows them.</summary>
         public static readonly string[] Categories={"Phone start","Lesson start","Classroom start"};
-        /// <summary>False in the itch build, which compiles Steamworks out.</summary>
+        /// <summary>False in the itch build, which compiles Steamworks out, and in the demo, which has no boards.</summary>
         public static bool Available
         {
 #if DISABLESTEAMWORKS
             get=>false;
 #else
-            get=>true;
+            get=>!DemoBuild.On;
 #endif
         }
         /// <summary>Reads a board's top ten and the player's rank without uploading anything (title screen).</summary>
@@ -83,7 +85,7 @@ namespace Confiscated
         {
             Category=category??"";Top.Clear();You=null;
             string board=BoardId(category);
-            if(Suppress){Set("");return;}
+            if(Suppress||DemoBuild.On){Set("");return;}
             if(Category.StartsWith("Dark / ")){Set("Dark mode personal best saved locally.");return;}
             if(board==null||ms<=0||ms>int.MaxValue){Set("This run can't be ranked.");return;}
 #if DISABLESTEAMWORKS
@@ -97,7 +99,7 @@ namespace Confiscated
         public static void Achieve(string id)
         {
 #if !DISABLESTEAMWORKS
-            if(Suppress||Application.isEditor||string.IsNullOrEmpty(id))return;
+            if(Suppress||DemoBuild.On||Application.isEditor||string.IsNullOrEmpty(id))return;
             if(!Ensure().Init())return;
             instance.achievements.Add(id);instance.achieveTries=0;instance.achieveAt=0;
 #endif

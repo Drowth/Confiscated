@@ -1,0 +1,12 @@
+"AppBuild"
+{
+	"AppID" "5544810"
+	"Desc" "Steam demo 2026-11-29 (Demo_2026-11-29_134941)"
+	"ContentRoot" "D:\Creative Stuff\Games\Confiscated\Builds\Demo_2026-11-29_134941\Windows\"
+	"BuildOutput" "D:\Creative Stuff\Games\Confiscated\Builds\SteamPipeOutput\"
+	"Preview" "0"
+	"Depots"
+	{
+		"5544811" "depot_build_5544811.vdf"
+	}
+}
