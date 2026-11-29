@@ -17,7 +17,8 @@ namespace Confiscated
         public bool closedForRun;
         [Tooltip("Shut during the classroom errand; an ordinary door once the escape run begins.")]
         public bool closedDuringLessons;
-        public bool LessonLocked => closedDuringLessons && SchoolRunController.LessonsInProgress;
+        // The demo keeps the lesson doors shut all run, so it stays in the part of the school before them.
+        public bool LessonLocked => closedDuringLessons && (SchoolRunController.LessonsInProgress || DemoBuild.On && SchoolRunController.Instance != null);
         [Tooltip("The main entrance: shut for the whole run, and holding E on it with all five belongings is the escape.")]
         public bool mainExit;
         bool ExitGated => mainExit && SchoolRunController.Instance != null;
@@ -57,7 +58,7 @@ namespace Confiscated
         public override string GetPrompt(PlayerInteractor player)
         {
             if (SchoolRunController.Instance != null && closedForRun) return "Closed for this school day.";
-            if (LessonLocked) return "Closed during lessons.";
+            if (LessonLocked) return DemoBuild.On ? "THE REST OF THE SCHOOL IS IN THE FULL GAME" : "Closed during lessons.";
             if (ExitGated)
             {
                 var run = SchoolRunController.Instance;
