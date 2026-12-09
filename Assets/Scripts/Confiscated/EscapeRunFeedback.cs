@@ -42,7 +42,9 @@ namespace Confiscated
             var lr=list.GetComponent<RectTransform>();lr.anchorMin=lr.anchorMax=lr.pivot=new Vector2(1,1);lr.anchoredPosition=new Vector2(-24,-24);lr.sizeDelta=new Vector2(440,90);checklist=list.GetComponent<PickupChecklist>();checklist.raycastTarget=false;checklist.SetIcons(run.checklistIcons);
             oldFont=HudController.Instance.objectiveText.fontSize;HudController.Instance.objectiveText.fontSize=26;built=true;
         }
-        static Text Label(Transform parent,Vector2 position,Vector2 size,int fontSize){var go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=Vector2.zero;r.anchoredPosition=position;r.sizeDelta=size;var t=go.GetComponent<Text>();t.font=SchoolTypography.Font;t.fontSize=fontSize;t.color=new Color(.93f,.91f,.78f);t.raycastTarget=false;return t;}
+        static Text Label(Transform parent,Vector2 position,Vector2 size,int fontSize){var go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=Vector2.zero;r.anchoredPosition=position;r.sizeDelta=size;var t=go.GetComponent<Text>();t.font=SchoolTypography.Font;t.fontSize=fontSize;t.color=new Color(.93f,.91f,.78f);t.raycastTarget=false;
+            // Full game: the handwriting font's line is taller than these boxes, which truncated STAMINA / TORCH to nothing.
+            if(!DemoBuild.On){t.verticalOverflow=VerticalWrapMode.Overflow;t.horizontalOverflow=HorizontalWrapMode.Overflow;}return t;}
         void Update()
         {
             if(run==null||GameManager.Instance==null)return;

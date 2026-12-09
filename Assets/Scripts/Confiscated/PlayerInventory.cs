@@ -19,6 +19,8 @@ namespace Confiscated
         readonly InventoryEntry[] use=new InventoryEntry[1];
         public InventoryEntry Equipped=>use[0];
         public bool IsEquipped(InventoryItemKind kind)=>Equipped?.definition.kind==kind;
+        /// <summary>Takes a satchel item into the hand; whatever was held goes into the square it left. False if it isn't in the satchel.</summary>
+        public bool Equip(InventoryItemKind kind){if(IsEquipped(kind))return true;int i=Find(InventoryContainer.Satchel,kind);return i>=0&&Move(InventoryContainer.Satchel,i,InventoryContainer.Use,0,out _);}
         public bool HasCarried(InventoryItemKind kind)=>Contains(InventoryContainer.Satchel,kind)||Contains(InventoryContainer.Use,kind);
         void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();}
         public event Action Changed;

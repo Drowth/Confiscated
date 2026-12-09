@@ -17,7 +17,7 @@ namespace Confiscated
         static readonly bool[] introduced=new bool[3];
         static int lookBackChases;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset(){System.Array.Clear(introduced,0,introduced.Length);lookBackChases=0;}
+        static void Reset(){System.Array.Clear(introduced,0,introduced.Length);lookBackChases=0;torchLit=false;}
 
         sealed class Callout{public string keys,text;public ContextualControlHints.Action action;public float left=ItemSeconds;}
         readonly Queue<Callout> queue=new();
@@ -25,6 +25,7 @@ namespace Confiscated
         PlayerInteractor player;PlayerTorch torch;ClockworkDecoy decoy;GlueDeployer glue;
         RectTransform plate;CanvasGroup group;
         bool chased,lookedThisChase;float fade;
+        static bool torchLit;
 
         void Awake(){player=GetComponent<PlayerInteractor>();}
         void Update()
@@ -36,7 +37,7 @@ namespace Confiscated
             if(torch==null)torch=GetComponent<PlayerTorch>();
             if(decoy==null)decoy=GetComponent<ClockworkDecoy>();
             if(glue==null)glue=GetComponent<GlueDeployer>();
-            Introduce(0,torch!=null&&torch.HasTorch,"T","turn your torch on and off",ContextualControlHints.Action.Torch);
+            Introduce(0,torch!=null&&torch.HasTorch,"T","switch your torch on and off",ContextualControlHints.Action.Torch);
             Introduce(1,decoy!=null&&decoy.Charges>0,"1 RMB","drop the wind-up duck. Its quacking draws the caretaker away",ContextualControlHints.Action.Toy);
             Introduce(2,glue!=null&&glue.Charges>0,"2 G","glue the corridor behind you",ContextualControlHints.Action.Glue);
 
@@ -56,6 +57,9 @@ namespace Confiscated
                     current=queue.Dequeue();
                 }
                 if(current!=null){keys=current.keys;text=current.text;if(visible)current.left-=Time.deltaTime;}
+                // Holding the torch but never had it on: say how, until it's been switched on once.
+                torchLit|=torch!=null&&torch.IsOn;
+                if(current==null&&!torchLit&&torch!=null&&torch.InHand&&!torch.Flat){keys="T";text="switch your torch on";}
             }
             if(keys!=null&&(keys!=shownKeys||text!=shownText))Show(keys,text);
             float target=visible&&keys!=null?1:0;
