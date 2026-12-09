@@ -20,7 +20,7 @@ namespace Confiscated
         public InventoryEntry Equipped=>use[0];
         public bool IsEquipped(InventoryItemKind kind)=>Equipped?.definition.kind==kind;
         public bool HasCarried(InventoryItemKind kind)=>Contains(InventoryContainer.Satchel,kind)||Contains(InventoryContainer.Use,kind);
-        void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();}
+        void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();}
         public event Action Changed;
         PlayerInteractor Player=>GetComponent<PlayerInteractor>();
         public bool PhoneStored=>Contains(InventoryContainer.Locker,InventoryItemKind.Phone);

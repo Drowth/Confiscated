@@ -22,6 +22,33 @@ namespace Confiscated
             return sprites.TryGetValue(key,out var s)?s:null;
         }
         static Sprite Cell(Texture2D t,RectInt r)=>Sprite.Create(t,new Rect(r.x,r.y,r.width,r.height),new Vector2(.5f,.5f),100);
+        static Sprite blank;
+        static readonly Color CapInk=new(.1f,.16f,.29f);
+        /// <summary>Full game: keys without their own drawing (T, G, C...) get a blank drawn cap with the letter written on. The demo keeps plain text.</summary>
+        static Sprite Blank(string key)
+        {
+            if(DemoBuild.On||key.Length>3||key=="LMB"||key=="RMB")return null;
+            if(blank==null){var t=Resources.Load<Texture2D>("Art/UI/T_UI_KeyCapBlank");if(t!=null)blank=Cell(t,new RectInt(34,34,188,188));}
+            return blank;
+        }
+        /// <summary>One drawn key cap (or mouse button), <paramref name="height"/> tall, sized by a LayoutElement. Null if there's no art for it.</summary>
+        public static RectTransform Cap(Transform parent,string key,float height)
+        {
+            var sprite=Get(key);var spare=sprite==null?Blank(key):null;
+            if(sprite==null&&spare==null)return null;
+            var go=new GameObject(key,typeof(RectTransform),typeof(Image),typeof(LayoutElement));go.transform.SetParent(parent,false);
+            var image=go.GetComponent<Image>();image.sprite=sprite??spare;image.preserveAspect=true;image.raycastTarget=false;
+            var e=go.GetComponent<LayoutElement>();e.preferredHeight=height;e.preferredWidth=height*image.sprite.rect.width/image.sprite.rect.height;
+            var rect=go.GetComponent<RectTransform>();rect.sizeDelta=new Vector2(e.preferredWidth,height);
+            if(spare!=null)
+            {
+                var letter=new GameObject("Letter",typeof(RectTransform),typeof(Text));letter.transform.SetParent(go.transform,false);
+                var r=letter.GetComponent<RectTransform>();r.anchorMin=new Vector2(.12f,.2f);r.anchorMax=new Vector2(.88f,.92f);r.offsetMin=r.offsetMax=Vector2.zero;
+                var t=letter.GetComponent<Text>();t.font=SchoolTypography.Font;t.fontStyle=FontStyle.Bold;t.text=key;t.color=CapInk;t.alignment=TextAnchor.MiddleCenter;t.raycastTarget=false;
+                t.resizeTextForBestFit=true;t.resizeTextMinSize=6;t.resizeTextMaxSize=Mathf.Max(8,Mathf.RoundToInt(height*.62f));t.horizontalOverflow=HorizontalWrapMode.Overflow;
+            }
+            return rect;
+        }
 
         /// <summary>One left-aligned row: each hint is its keys (joined by "/") then a short label, e.g. ("F", "interact").</summary>
         public static RectTransform Row(Transform parent,float height,int fontSize,Color color,params (string keys,string label)[] hints)
@@ -35,11 +62,7 @@ namespace Confiscated
                 for(int k=0;k<keys.Length;k++)
                 {
                     if(k>0)Label(row,"/",height,fontSize,color);
-                    var sprite=Get(keys[k]);
-                    if(sprite==null){Label(row,keys[k],height,fontSize,color);continue;}
-                    var go=new GameObject(keys[k],typeof(RectTransform),typeof(Image),typeof(LayoutElement));go.transform.SetParent(row,false);
-                    var image=go.GetComponent<Image>();image.sprite=sprite;image.preserveAspect=true;image.raycastTarget=false;
-                    var e=go.GetComponent<LayoutElement>();e.preferredHeight=height;e.preferredWidth=height*sprite.rect.width/sprite.rect.height;
+                    if(Cap(row,keys[k],height)==null)Label(row,keys[k],height,fontSize,color);
                 }
                 Label(row,hints[h].label+(h<hints.Length-1?"   ":""),height,fontSize,color);
             }
