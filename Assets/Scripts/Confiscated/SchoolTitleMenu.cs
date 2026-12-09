@@ -39,6 +39,7 @@ namespace Confiscated
         Button startButton;
         GameObject twitchPanel;InputField twitchInput;Text twitchStatus,twitchConnect,twitchHelp,twitchNames;
         Image twitchButton;Text twitchButtonLabel,twitchCaption,twitchNotes;
+        GameObject votesPanel;readonly Dictionary<TwitchChaos.Effect,Text> voteLabels=new();
         static readonly Color TwitchLavender=new(.80f,.72f,1f);
         AudioSource musicSource;
         bool active,starting,oldMove,oldLook,oldInput,oldHold,oldDoorEnabled;
@@ -98,6 +99,7 @@ namespace Confiscated
                 if(twitchPanel!=null&&twitchPanel.activeSelf)
                 {
                     // Enter in the channel box connects; it must never fall through to Start game.
+                    if(votesPanel!=null&&votesPanel.activeSelf){EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>()?.onClick.Invoke();return;}
                     if(twitchInput.isFocused||EventSystem.current?.currentSelectedGameObject==twitchInput.gameObject)ToggleTwitch();
                     else EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>()?.onClick.Invoke();
                     return;
@@ -261,13 +263,47 @@ namespace Confiscated
             twitchStatus=Label("",p,new Vector2(.07f,.44f),new Vector2(.93f,.57f),20,Ink);twitchStatus.alignment=TextAnchor.UpperLeft;twitchStatus.supportRichText=true;
             twitchHelp=MakeButton("Chat can help",p,new Vector2(.07f,.29f),new Vector2(.49f,.40f),()=>{TwitchChat.ChatCanHelp=!TwitchChat.ChatCanHelp;RefreshTwitch();}).GetComponentInChildren<Text>();twitchHelp.fontSize=22;
             twitchNames=MakeButton("Viewer names",p,new Vector2(.51f,.29f),new Vector2(.93f,.40f),()=>{TwitchChat.ShowNames=!TwitchChat.ShowNames;RefreshTwitch();}).GetComponentInChildren<Text>();twitchNames.fontSize=22;
-            MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.35f,.19f),()=>ShowTwitch(false));
+            // Full game: the streamer can switch off votes they don't want (detention, say). The demo keeps every vote on.
+            if(DemoBuild.On)MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.35f,.19f),()=>ShowTwitch(false));
+            else
+            {
+                MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.27f,.19f),()=>ShowTwitch(false));
+                MakeButton("Votes",p,new Vector2(.29f,.07f),new Vector2(.49f,.19f),()=>ShowVotes(true)).GetComponentInChildren<Text>().fontSize=24;
+                BuildVotes(dim.transform);
+            }
             twitchNotes=MakeButton("Chat notes",p,new Vector2(.51f,.07f),new Vector2(.93f,.19f),()=>{TwitchNoticeboard.NotesOn=!TwitchNoticeboard.NotesOn;RefreshTwitch();}).GetComponentInChildren<Text>();twitchNotes.fontSize=22;
             twitchPanel.SetActive(false);
         }
+        void BuildVotes(Transform parent)
+        {
+            var bg=ImageRect("Vote switches",parent,new Vector2(.29f,.17f),new Vector2(.71f,.83f),Cream);votesPanel=bg.gameObject;
+            var border=Rect("Pencil edge",bg.transform,Vector2.zero,Vector2.one).gameObject.AddComponent<SketchBorder>();border.color=Ink;border.raycastTarget=false;
+            var p=bg.transform;
+            Label("CHAT VOTES",p,new Vector2(.07f,.86f),new Vector2(.93f,.95f),40,Ink);
+            var info=Label("Switch off anything you don't want chat to pick. Saved for next time.",p,new Vector2(.07f,.78f),new Vector2(.93f,.85f),19,Ink);info.alignment=TextAnchor.UpperLeft;
+            var all=TwitchChaos.All;int rows=(all.Length+1)/2;float top=.76f,bottom=.23f,step=(top-bottom)/rows;
+            for(int i=0;i<all.Length;i++)
+            {
+                var e=all[i];int col=i/rows,row=i%rows;float x=col==0?.07f:.51f,y=top-row*step;
+                var label=MakeButton(TwitchChaos.Label(e),p,new Vector2(x,y-step+.01f),new Vector2(x+.42f,y),()=>{TwitchChaos.SetAllowed(e,!TwitchChaos.Allowed(e));RefreshVotes();}).GetComponentInChildren<Text>();
+                label.fontSize=19;voteLabels[e]=label;
+            }
+            MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.35f,.19f),()=>ShowVotes(false));
+            votesPanel.SetActive(false);
+        }
+        void ShowVotes(bool show)
+        {
+            if(votesPanel==null)return;votesPanel.SetActive(show);
+            if(show){RefreshVotes();EventSystem.current?.SetSelectedGameObject(voteLabels[TwitchChaos.All[0]].transform.parent.gameObject);}
+            else EventSystem.current?.SetSelectedGameObject(twitchInput.gameObject);
+        }
+        void RefreshVotes()
+        {
+            foreach(var v in voteLabels){bool on=TwitchChaos.Allowed(v.Key);v.Value.text=TwitchChaos.Label(v.Key).ToUpperInvariant()+": "+(on?"ON":"OFF");v.Value.color=on?Ink:new Color(.45f,.42f,.36f);}
+        }
         public void ShowTwitch(bool show)
         {
-            if(twitchPanel==null)return;twitchPanel.SetActive(show);
+            if(twitchPanel==null)return;twitchPanel.SetActive(show);if(votesPanel!=null)votesPanel.SetActive(false);
             if(show){RefreshTwitch();EventSystem.current?.SetSelectedGameObject(twitchInput.gameObject);}
             else EventSystem.current?.SetSelectedGameObject(startButton.gameObject);
         }

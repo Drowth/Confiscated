@@ -106,10 +106,10 @@ namespace Confiscated.EditorTools
                         ScreenCapture.CaptureScreenshot(Folder+"four-of-five-vhs.png");
                         Next(41);break;
                     case 41:
-                        R.PenalizeCatch();Need(Item(3).visual.activeSelf,"lost belonging returns to its box");Next(5);break;
+                        R.PenalizeCatch();Need(!Item(3).visual.activeSelf&&R.Count==4,"detention keeps every belonging");Next(5);break;
                     case 5:
-                        Need(V.Level<.01f,"still no VHS after a lost belonging while nobody is chasing");
-                        Take(3);Take(4);Need(R.ReadyToEscape,"all five belongings enable escape");
+                        Need(V.Level<.01f,"still no VHS after a detention while nobody is chasing");
+                        Take(4);Need(R.ReadyToEscape,"all five belongings enable escape");
                         Warp(new Vector3(-33.8f,0,78),new Vector3(-33.8f,1.5f,72));Next(6);break;
                     case 6:
                         if(EditorApplication.timeSinceStartup-at<1.5)return;

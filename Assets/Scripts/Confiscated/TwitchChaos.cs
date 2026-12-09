@@ -15,7 +15,7 @@ namespace Confiscated
     /// </summary>
     public sealed class TwitchChaos : MonoBehaviour
     {
-        public enum Effect { Noise, TellTale, Flicker, WetFloor, GlueFeet, Teleport, Detention, TeaBreak, SugarRush }
+        public enum Effect { Noise, TellTale, Flicker, WetFloor, GlueFeet, Teleport, Detention, TeaBreak, SugarRush, Flash }
         public float firstVoteDelay=25,voteInterval=45,voteSeconds=20,resultSeconds=5;
 
         public static TwitchChaos Instance {get;private set;}
@@ -62,10 +62,16 @@ namespace Confiscated
             Effect.Teleport=>"Teleport them somewhere",
             Effect.Detention=>"DETENTION!",
             Effect.TeaBreak=>"Caretaker's tea break",
+            Effect.Flash=>"Flash the caretaker",
             _=>"Sugar rush",
         };
-        public static bool Helpful(Effect e)=>e==Effect.TeaBreak||e==Effect.SugarRush;
-        [Tooltip("Chance a vote (from the third on) offers detention, which costs the player their latest belonging.")]
+        public static bool Helpful(Effect e)=>e==Effect.TeaBreak||e==Effect.SugarRush||e==Effect.Flash;
+        /// <summary>The streamer's per-vote switches (Twitch setup, Chat votes). Saved in PlayerPrefs; everything starts on. Full game only.</summary>
+        public static bool Allowed(Effect e)=>DemoBuild.On||PlayerPrefs.GetInt(AllowKey(e),1)==1;
+        public static void SetAllowed(Effect e,bool on){PlayerPrefs.SetInt(AllowKey(e),on?1:0);PlayerPrefs.Save();}
+        static string AllowKey(Effect e)=>"Confiscated.Twitch.Vote."+e;
+        public static readonly Effect[] All=(Effect[])System.Enum.GetValues(typeof(Effect));
+        [Tooltip("Chance a vote (from the third on) offers detention: a trip to Miss Tenison's room (the demo also takes back the latest belonging).")]
         public float detentionChance=.3f;
 
         void Awake(){Instance=this;NextVoteIn=firstVoteDelay;}
@@ -119,9 +125,10 @@ namespace Confiscated
             }
             else if(TwitchChat.ChatCanHelp)
             {
-                if(run!=null&&run.caretaker!=null&&run.caretaker.Current!=CaretakerAI.State.Frozen&&!run.caretaker.IsGlued)list.Add(Effect.TeaBreak);
+                if(run!=null&&run.caretaker!=null&&run.caretaker.Current!=CaretakerAI.State.Frozen&&!run.caretaker.IsGlued){list.Add(Effect.TeaBreak);if(!DemoBuild.On)list.Add(Effect.Flash);}
                 list.Add(Effect.SugarRush);
             }
+            list.RemoveAll(e=>!Allowed(e));
             return list;
         }
 
@@ -131,10 +138,12 @@ namespace Confiscated
             var harm=Pool(false).OrderBy(_=>Random.value).ToList();
             // Detention is the big one: never in the first two votes, never twice running, and only now and then.
             var detention=GameManager.Instance!=null?GameManager.Instance.detention:null;
-            if(VotesHeld>=2&&LastWinner!=Effect.Detention&&detention!=null&&detention.Ready&&Random.value<detentionChance)harm.Insert(0,Effect.Detention);
+            if(VotesHeld>=2&&LastWinner!=Effect.Detention&&detention!=null&&detention.Ready&&Allowed(Effect.Detention)&&Random.value<detentionChance)harm.Insert(0,Effect.Detention);
             var pick=harm.Take(2).ToList();
             var third=harm.Skip(2).Concat(Pool(true)).OrderBy(_=>Random.value).FirstOrDefault();
             if(harm.Skip(2).Any()||Pool(true).Any())pick.Add(third);
+            // The streamer switched off so much that there's nothing to choose between: skip this one.
+            if(pick.Count<2){Options=new Effect[0];Tallies=new int[0];NextVoteIn=voteInterval;return;}
             Options=pick.ToArray();Tallies=new int[Options.Length];ballots.Clear();
             Voting=true;VoteRemaining=voteSeconds;VotesHeld++;
         }
@@ -202,6 +211,8 @@ namespace Confiscated
                 case Effect.TeaBreak:
                     if(run.caretaker!=null)run.caretaker.TryStickInGlue(10);
                     hud?.SetBark(who+" put the kettle on. The caretaker's on a tea break!",3.5f);break;
+                case Effect.Flash:
+                    hud?.SetBark(FlashStaff(run)>0?who+" flashed a camera in the caretaker's face. \"Argh! My eyes!\"":who+" took a photo. Nobody was looking.",3.5f);break;
                 case Effect.SugarRush:
                     player.GetComponent<FirstPersonController>()?.SugarRush(8);
                     hud?.SetBark(who+" slipped you a fizzy drink. Sugar rush! Sprint all you like.",3.5f);break;
@@ -215,6 +226,29 @@ namespace Confiscated
                     hud?.SetBark(who+" sent you to DETENTION!",3);
                     GameManager.Instance?.Caught();break;
             }
+        }
+
+        /// <summary>The photographer's flash, fired by chat from wherever the staff are: dazzled and rooted for his stall time.</summary>
+        int FlashStaff(SchoolRunController run)
+        {
+            var cam=Object.FindFirstObjectByType<SchoolPhotographer>();float seconds=cam!=null?cam.flashStallSeconds:4;
+            var shutter=Resources.Load<AudioClip>("Audio/PhotographerShutterFlash");int dazzled=0;
+            foreach(var staff in new[]{run.caretaker,run.secondStaff})
+            {
+                if(staff==null||!staff.isActiveAndEnabled||!staff.TryStickInGlue(seconds))continue;
+                dazzled++;staff.Say("CaretakerMyEyes",true);
+                Vector3 face=staff.transform.position+Vector3.up*1.7f+staff.transform.forward*.6f;
+                if(shutter!=null)AudioSource.PlayClipAtPoint(shutter,face,.9f);
+                StartCoroutine(FlashPop(face));
+            }
+            return dazzled;
+        }
+        static IEnumerator FlashPop(Vector3 at)
+        {
+            var go=new GameObject("Chat camera flash");go.transform.position=at;
+            var light=go.AddComponent<Light>();light.type=LightType.Point;light.range=9;light.color=new Color(1,.97f,.9f);
+            for(float t=0;t<.35f;t+=Time.deltaTime){light.intensity=Mathf.Lerp(60,0,t/.35f);yield return null;}
+            Destroy(go);
         }
 
         public Vector3? LastTeleport {get;private set;}
