@@ -4,12 +4,12 @@ namespace Confiscated
 {
     public static class CaretakerCaughtResults
     {
-        public static void Show(HudController hud)
+        public static bool Show(HudController hud)
         {
             var texture=Resources.Load<Texture2D>("Art/CaretakerCaughtFace");
             // The modelled head replaces the drawn portrait; the drawing remains the fallback if the model is missing.
             bool modelled=CaughtPortraitHead.Available;
-            if(hud==null||hud.overlay==null||texture==null&&!modelled)return;
+            if(hud==null||hud.overlay==null||texture==null&&!modelled)return false;
             var background=hud.overlay.GetComponent<Image>();
             if(background!=null)background.color=Color.black;
             var panel=new GameObject("Caught portrait area",typeof(RectTransform));
@@ -22,6 +22,7 @@ namespace Confiscated
             if(modelled)art.AddComponent<CaughtPortraitHead>();
             Place(hud.overlayTitle,new Vector2(.52f,.7f),new Vector2(.98f,.88f));
             Place(hud.overlayBody,new Vector2(.53f,.12f),new Vector2(.97f,.69f));
+            return true;
         }
         static void Place(Text text,Vector2 min,Vector2 max)
         {

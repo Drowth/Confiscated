@@ -145,7 +145,7 @@ namespace Confiscated
             var row=KeyCapHints.Row(paper,40,21,Ink,hints);row.anchorMin=new Vector2(.06f,bottom);row.anchorMax=new Vector2(.94f,top);row.offsetMin=row.offsetMax=Vector2.zero;
             row.GetComponent<HorizontalLayoutGroup>().childAlignment=TextAnchor.MiddleCenter;
         }
-        Button MakeButton(string text,Transform parent,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action)
+        internal static Button MakeButton(string text,Transform parent,Vector2 min,Vector2 max,UnityEngine.Events.UnityAction action)
         {
             var image=ImageRect(text,parent,min,max,Color.white);var button=image.gameObject.AddComponent<Button>();
             button.targetGraphic=image;var colors=button.colors;colors.normalColor=new Color(.9f,.86f,.72f);colors.highlightedColor=Amber;colors.selectedColor=Amber;colors.pressedColor=new Color(.8f,.66f,.35f);colors.fadeDuration=0;button.colors=colors;
@@ -163,11 +163,11 @@ namespace Confiscated
             slider.onValueChanged.AddListener(changed);slider.SetValueWithoutNotify(Mathf.Clamp(value,low,high));changed(slider.value);
         }
         static void Tint(Transform root,string path,Color color){var image=root.Find(path)?.GetComponent<Image>();if(image!=null)image.color=color;}
-        static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
+        internal static RectTransform Rect(string name,Transform parent,Vector2 min,Vector2 max)
         {var g=new GameObject(name,typeof(RectTransform));g.transform.SetParent(parent,false);var r=g.GetComponent<RectTransform>();r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;return r;}
-        static Image ImageRect(string name,Transform parent,Vector2 min,Vector2 max,Color color)
+        internal static Image ImageRect(string name,Transform parent,Vector2 min,Vector2 max,Color color)
         {var i=Rect(name,parent,min,max).gameObject.AddComponent<Image>();i.color=color;return i;}
-        static Text Label(string text,Transform parent,Vector2 min,Vector2 max,int size,Color color)
+        internal static Text Label(string text,Transform parent,Vector2 min,Vector2 max,int size,Color color)
         {var t=Rect(text.Length==0||text.Length>24?"Text":text,parent,min,max).gameObject.AddComponent<Text>();t.font=SchoolTypography.Font;t.text=text;t.fontSize=size;t.color=color;t.alignment=TextAnchor.MiddleLeft;t.raycastTarget=false;return t;}
     }
 }
