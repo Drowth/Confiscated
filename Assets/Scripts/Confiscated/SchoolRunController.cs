@@ -146,7 +146,8 @@ namespace Confiscated
         public void PenalizeCatch()
         {
             Detentions++;
-            if (RecoveryOrder.Count == 0) return;
+            // The full game keeps every belonging through detention; only the demo still takes the latest one back.
+            if (!DemoBuild.On || RecoveryOrder.Count == 0) return;
             int lost = RecoveryOrder[RecoveryOrder.Count - 1]; RecoveryOrder.RemoveAt(RecoveryOrder.Count - 1);
             if (lost == 0)
             {
