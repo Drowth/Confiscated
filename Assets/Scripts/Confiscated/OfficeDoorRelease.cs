@@ -8,12 +8,17 @@ namespace Confiscated
         [SerializeField] GameObject unpressed,pressed;
         [SerializeField] TextMesh label;
         [SerializeField] AudioSource click;
-        [SerializeField] Color glow=new Color(1f,.55f,.38f),doneGlow=new Color(.55f,1f,.6f);
-        [SerializeField] float glowIntensity=2.4f,glowPulse=.6f;
-        Light spot;
+        [SerializeField] Color glow=new Color(1f,.55f,.38f),doneGlow=new Color(.55f,1f,.6f),buttonGlow=new Color(1f,.16f,.06f);
+        [SerializeField] float glowIntensity=3f,glowPulse=.8f,buttonGlowStrength=1.6f;
+        static readonly int EmissionId=Shader.PropertyToID("_EmissionColor");
+        Light spot;Renderer[] cap;MaterialPropertyBlock block;
         void Awake()
         {
             BuildSpot();
+            // The cap's glow comes from Button.mat's emission mask (red areas only); colour stays black on the asset.
+            cap=(unpressed!=null?unpressed:gameObject).GetComponentsInChildren<Renderer>(true);block=new MaterialPropertyBlock();
+            // Default TextMesh font material ignores depth, so the label showed through every wall.
+            if(label!=null&&label.GetComponent<WorldLabel>()==null){if(label.font==null)label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.gameObject.AddComponent<WorldLabel>();}
             if(click!=null)SchoolAudio.Route(click);
             if(unpressed!=null)unpressed.SetActive(true);
             if(pressed!=null)pressed.SetActive(false);
@@ -21,12 +26,14 @@ namespace Confiscated
         }
         void Update()
         {
-            if(spot==null)return;
             bool open=SchoolRunController.Instance!=null&&SchoolRunController.Instance.CorridorDoorsReleased;
-            spot.color=open?doneGlow:glow;
-            spot.intensity=open?glowIntensity*.35f:glowIntensity+Mathf.Sin(Time.time*2.2f)*glowPulse;
+            float pulse=Mathf.Sin(Time.time*2.2f);
+            if(spot!=null){spot.color=open?doneGlow:glow;spot.intensity=open?glowIntensity*.3f:glowIntensity+pulse*glowPulse;}
+            block.SetColor(EmissionId,open?Color.black:buttonGlow*(buttonGlowStrength*(1.1f+pulse*.5f)));
+            foreach(var r in cap)if(r!=null&&(label==null||r.gameObject!=label.gameObject))r.SetPropertyBlock(block);
         }
         // Small warm spot hung just off the wall so the button reads from across the office without lighting the room.
+        // The prefab's +Z faces out of the wall (the label is turned to read from that side).
         void BuildSpot()
         {
             Bounds b=default;bool any=false;
@@ -36,20 +43,14 @@ namespace Confiscated
                 if(any)b.Encapsulate(r.bounds);else{b=r.bounds;any=true;}
             }
             Vector3 c=any?b.center:transform.position;
-            Vector3 n=label!=null?-label.transform.forward:-transform.forward;n.y=0;n=n.sqrMagnitude>.001f?n.normalized:Vector3.forward;
-            if(HitsWall(c,n))n=-n;
+            Vector3 n=transform.forward;n.y=0;n=n.sqrMagnitude>.001f?n.normalized:Vector3.forward;
             var go=new GameObject("Button highlight");
             go.transform.SetParent(transform,false);
-            go.transform.position=c+n*.55f+Vector3.up*.4f;
+            go.transform.position=c+n*.6f+Vector3.up*.35f;
             go.transform.rotation=Quaternion.LookRotation(c-go.transform.position);
             spot=go.AddComponent<Light>();
-            spot.type=LightType.Spot;spot.range=1.6f;spot.spotAngle=55f;spot.innerSpotAngle=25f;
+            spot.type=LightType.Spot;spot.range=2f;spot.spotAngle=60f;spot.innerSpotAngle=30f;spot.renderMode=LightRenderMode.ForcePixel;
             spot.color=glow;spot.intensity=glowIntensity;spot.shadows=LightShadows.None;
-        }
-        bool HitsWall(Vector3 c,Vector3 d)
-        {
-            foreach(var h in Physics.RaycastAll(c,d,.4f,~0,QueryTriggerInteraction.Ignore))if(!h.transform.IsChildOf(transform))return true;
-            return false;
         }
         public override string GetPrompt(PlayerInteractor player)=>
             SchoolRunController.Instance!=null&&SchoolRunController.Instance.CorridorDoorsReleased?"Blue corridor doors released.":"F: open all blue corridor doors";
