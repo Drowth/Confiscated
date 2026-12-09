@@ -31,6 +31,9 @@ namespace Confiscated
         const float CreditsDelaySeconds = 6f;
         float creditsAt = -1f;
         bool creditsShown;
+        EndRunMenu endMenu;
+        /// <summary>The demo keeps its typed key line; the full game shows <see cref="EndRunMenu"/> buttons instead.</summary>
+        static string Keys(string line)=>DemoBuild.On?line:"";
 
         void Awake()
         {
@@ -38,6 +41,7 @@ namespace Confiscated
             Time.timeScale = 1f;
             MainEntranceLighting.Install();
             if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>();
+            endMenu = GetComponent<EndRunMenu>(); if (endMenu == null) endMenu = gameObject.AddComponent<EndRunMenu>();
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -75,12 +79,14 @@ namespace Confiscated
             if (Time.unscaledTime < retryAvailableAt) return;
             if(kb!=null&&kb.mKey.wasPressedThisFrame){ReturnToTitle();return;}
             if(DemoBuild.On&&kb!=null&&kb.wKey.wasPressedThisFrame){DemoBuild.OpenStore();return;}
-            if (kb != null && (kb.rKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            // With the button menu up, Enter and Space press the selected button instead of always retrying.
+            if (kb != null && (kb.rKey.wasPressedThisFrame || (!EndRunMenu.Visible && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))))
                 Restart();
             if (!creditsShown && creditsAt >= 0 && Time.unscaledTime >= creditsAt)
             {
                 creditsShown = true;
-                HudController.Instance?.ShowOverlay("THANKS FOR PLAYING", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+"\n\nThanks for playing CONFISCATED!\n\nR: retry   M: title / game modes"+(SchoolGameMode.DarkUnlocked?"\nDARK MODE UNLOCKED":""));
+                if (DemoBuild.On) HudController.Instance?.ShowOverlay("THANKS FOR PLAYING", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+"\n\nThanks for playing CONFISCATED!\n\nR: retry   M: title / game modes"+(SchoolGameMode.DarkUnlocked?"\nDARK MODE UNLOCKED":""));
+                else HudController.Instance?.ShowOverlay("THANKS FOR PLAYING!", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+(SchoolGameMode.DarkUnlocked?"\n\nDARK MODE UNLOCKED":""));
             }
         }
         /// <summary>Twitch chat's part in this run, credited by name, for the results screens (empty without chat).</summary>
@@ -137,8 +143,9 @@ namespace Confiscated
                 HudController.Instance?.SetObjective("RUN ENDED");
                 int count = SchoolRunController.Instance != null ? SchoolRunController.Instance.Count : 0;
                 PrepareTimedResultsLayout();
-                HudController.Instance?.ShowOverlay("CAUGHT!", "The caretaker caught you.\nBelongings recovered: " + count + " / 5\n" + (SchoolRunController.Instance?.Timing.Result(false) ?? "") + ChatReport() + "\n\nR / Enter: retry from the classroom   M: title / game modes");
-                CaretakerCaughtResults.Show(HudController.Instance);
+                HudController.Instance?.ShowOverlay("CAUGHT!", "The caretaker caught you.\nBelongings recovered: " + count + " / 5\n" + (SchoolRunController.Instance?.Timing.Result(false) ?? "") + ChatReport() + Keys("\n\nR / Enter: retry from the classroom   M: title / game modes"));
+                bool portrait=CaretakerCaughtResults.Show(HudController.Instance);
+                if (endMenu != null) endMenu.Show(portrait, retryAvailableAt);
                 ScheduleCredits();
                 return;
             }
@@ -244,10 +251,17 @@ namespace Confiscated
                 EndingUnlocks.Unlock(EndingUnlocks.Ending.Completed);
             }
             if (SchoolGameMode.Dark) EndingUnlocks.Unlock(EndingUnlocks.Ending.DarkEscape);
-            HudController.Instance?.ShowOverlay(title, flavour + "\n" + report + ChatReport() + "\n\nR: retry   M: title / game modes\n"+(SchoolGameMode.Dark?"DARK MODE COMPLETE":"DARK MODE UNLOCKED - select it on the title screen."));
+            HudController.Instance?.ShowOverlay(title, flavour + "\n" + report + ChatReport() + Keys("\n\nR: retry   M: title / game modes")+"\n"+(SchoolGameMode.Dark?"DARK MODE COMPLETE":"DARK MODE UNLOCKED - select it on the title screen."));
             // After the time is frozen and the escape validated: exactly one upload per win. Caught runs never reach here.
             var hud = HudController.Instance;
-            if (hud != null && hud.overlay != null) SteamLeaderboardView.Show(hud.overlay.transform, hud.overlayBody);
+            var board = hud != null && hud.overlay != null ? SteamLeaderboardView.Show(hud.overlay.transform, hud.overlayBody) : null;
+            if (!DemoBuild.On && endMenu != null && hud != null)
+            {
+                // Make room for the button row along the foot of the screen.
+                if (board != null) ((RectTransform)board.transform).anchoredPosition = new Vector2(0, 108);
+                if (hud.overlayBody != null) { var b = hud.overlayBody; b.rectTransform.anchoredPosition = new Vector2(0, 0); b.rectTransform.sizeDelta = new Vector2(1400, 320); b.resizeTextForBestFit = true; b.resizeTextMinSize = 18; b.resizeTextMaxSize = b.fontSize; }
+                endMenu.Show(false, Time.unscaledTime);
+            }
             SteamLeaderboard.Submit(timing.Category, ms);
             ScheduleCredits();
         }

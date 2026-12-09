@@ -357,7 +357,9 @@ namespace Confiscated
             if(counter==null){if(!show)return;BuildCounter();}
             if(counter.gameObject.activeSelf!=show)counter.gameObject.SetActive(show);
             if(!show)return;
-            ((RectTransform)counter.transform).anchoredPosition=new Vector2(-30,SchoolGameMode.Dark?-165:-130);
+            // Results and credits screens put their title where the HUD sits: tuck the counter into the corner above it.
+            bool results=game.Current==GameManager.State.Caught||game.Current==GameManager.State.Won;
+            ((RectTransform)counter.transform).anchoredPosition=new Vector2(-30,results?-22:SchoolGameMode.Dark?-165:-130);
             int n=chat.ChatterCount;
             if(n==shownChatters&&counter.text.Length>0)return; // only rebuild the string when the number moves
             shownChatters=n;
