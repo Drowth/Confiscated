@@ -98,6 +98,8 @@ namespace Confiscated
             if(!CanInteract(p)||!HasPass(p))return;
             if(p.HasPhone||period.OfficeBounds.Contains(p.transform.position)||(SchoolRunController.Instance != null && SchoolRunController.Instance.Restricted(p.transform.position))){CancelCheck();return;}
             HasPassedCheck=true;refused=false;passShown=true;clearedUntil=float.PositiveInfinity;CancelCheck();
+            // Full game: you hold the pass up to show him, so it ends up in your hand (and on screen).
+            if(!DemoBuild.On)p.GetComponent<PlayerInventory>().Equip(InventoryItemKind.HallPass);
             HudController.Instance?.SetStatus("Caretaker: Mr Reed's delivery? Straight to the tray and back. No other rooms, Smith.",5);
         }
         public void CancelCheck(){if(Checking||Approaching){Checking=false;Approaching=false;ai.EndPassApproach();}}

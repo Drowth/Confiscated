@@ -10,7 +10,7 @@ namespace Confiscated
     {
         const int Rate = 22050;
 
-        static AudioClip slamClip, ringClip, warnClip, thudClip, caughtClip, winClip, pickupClip, jingleClip, whisperClip, buzzClip;
+        static AudioClip slamClip, ringClip, warnClip, thudClip, caughtClip, winClip, pickupClip, jingleClip, whisperClip, buzzClip, objectiveClip;
 
         public static AudioClip Ring => ringClip ??= Build("Temp_Ring", 1.6f, t =>
         {
@@ -43,6 +43,19 @@ namespace Confiscated
         {
             float f = t < 0.25f ? 523f : t < 0.5f ? 659f : 784f;
             return 0.4f * Mathf.Sin(2f * Mathf.PI * f * t) * (1f - (t % 0.25f) / 0.3f);
+        });
+
+        // New objective: two soft glockenspiel notes, a rising fourth (E5, A5), with a bell's inharmonic shimmer.
+        public static AudioClip Objective => objectiveClip ??= Build("Temp_Objective", 1.3f, t =>
+        {
+            float v = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                float d = t - i * .16f; if (d < 0f) continue;
+                float f = i == 0 ? 659f : 880f;
+                v += (Mathf.Sin(2f * Mathf.PI * f * d) + .3f * Mathf.Sin(2f * Mathf.PI * f * 2.76f * d) * Mathf.Exp(-d * 9f)) * Mathf.Exp(-d * 4.5f) * Mathf.Min(1f, d * 400f);
+            }
+            return .3f * v;
         });
 
         public static AudioClip Pickup => pickupClip ??= Build("Temp_Pickup", 0.15f, t =>

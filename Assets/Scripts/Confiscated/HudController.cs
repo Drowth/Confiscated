@@ -126,7 +126,15 @@ namespace Confiscated
             caretakerSeenRect.localScale=Vector3.one*pulse;
         }
 
-        public void SetObjective(string text) { if (objectiveText != null) objectiveText.text = text ?? ""; }
+        ObjectiveAnnouncer announcer;
+        public void SetObjective(string text)
+        {
+            if (objectiveText == null) return;
+            text ??= "";
+            // Full game: a changed objective is announced (ObjectiveAnnouncer). The demo just swaps the text.
+            if (!DemoBuild.On && text.Length > 0 && text != objectiveText.text) { if (announcer == null) announcer = gameObject.AddComponent<ObjectiveAnnouncer>(); announcer.Announce(text); }
+            objectiveText.text = text;
+        }
 
         public void SetPrompt(string text) { if (promptText != null) promptText.text = text ?? ""; }
 

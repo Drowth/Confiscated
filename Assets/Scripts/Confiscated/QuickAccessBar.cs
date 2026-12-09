@@ -48,7 +48,7 @@ namespace Confiscated
                 s.picture.color=n>0?Color.white:new Color(1,1,1,.3f);
                 bool lit=s.kind==Kind.Torch&&torch!=null&&torch.IsOn;
                 var face=lit?Lit:Paper;s.panel.color=new Color(face.r,face.g,face.b,n>0?.92f:.5f);
-                s.count.text=s.kind==Kind.Torch?(n==0?"":lit?"ON":torch.Flat?"FLAT":"OFF"):n>1?"x"+n:n==0?"0":"";
+                s.count.text=s.kind==Kind.Torch?(n==0?"":!torch.InHand?"BAG":lit?"ON":torch.Flat?"FLAT":"OFF"):n>1?"x"+n:n==0?"0":"";
                 if(s.badge!=null)
                 {
                     // Nudge the key until the player has used the item once.

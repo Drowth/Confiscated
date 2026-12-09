@@ -21,7 +21,7 @@ namespace Confiscated
         RectTransform sheet,ghostRect;
         Image ghost;
         Text satchelCount,lockerCount,message;
-        Text title,safeTitle,useTitle;
+        Text title,safeTitle,useTitle,handHint;
         // Satchel mode's right-hand page: belongings and pockets, or the codex. Every square has a hover tooltip.
         ItemTooltip tooltip;
         RectTransform pocketsPage,codexPage;
@@ -103,7 +103,7 @@ namespace Confiscated
             useTitle.rectTransform.anchoredPosition=local?new Vector2(213-768,512-790):new Vector2(1144-768,512-345);
             useTitle.color=local?new Color(.97f,.91f,.74f):Ink;
             lockerCount.gameObject.SetActive(local);
-            usePanel.gameObject.SetActive(local);useTitle.gameObject.SetActive(local);
+            usePanel.gameObject.SetActive(local);useTitle.gameObject.SetActive(local);if(handHint!=null)handHint.gameObject.SetActive(local);
             ShowCodex(false);pocketsPage.gameObject.SetActive(!local);
         }
         void Refresh()
@@ -286,6 +286,7 @@ namespace Confiscated
             var coverEdge=Rect("Drawn paper edges",remoteCover,Vector2.zero,remoteCover.sizeDelta);var ce=coverEdge.gameObject.AddComponent<SketchBorder>();ce.color=Ink;ce.raycastTarget=false;
             Slot(InventoryContainer.Use,0,new Vector2(392,790),142);usePanel=(RectTransform)slots[slots.Count-1].transform;
             useTitle=Label("IN HAND",new Vector2(213,790),new Vector2(160,50),30,Ink);
+            if(!DemoBuild.On){handHint=Label("The torch only shines from your hand.\nPress T to take it out of the satchel.",new Vector2(660,790),new Vector2(330,100),18,new Color(.97f,.91f,.74f));handHint.fontStyle=FontStyle.Normal;}
             tooltip=ItemTooltip.Create((RectTransform)go.transform);
             BuildPages(remoteCover);
             satchelCount=Label("CARRIED  0 / 6",new Vector2(392,910),new Vector2(550,35),24,Ink);
