@@ -7,8 +7,7 @@ namespace Confiscated
     /// <summary>
     /// Library wayfinding (full game only): the maze stays as hard, but every part of it is recognisable. Added at runtime by
     /// LibraryDarkness, built from the scene's own bookcase colliders (nothing saved into SchoolLayout.unity).
-    /// - Four sections, one per quarter round the returns desk, each with its own colour: tinted bookcases, a tinted floor and
-    ///   section boards where the paths cross from one section (or the desk clearing) into another.
+    /// - Four sections, one per quarter round the returns desk, each with its own colour: tinted bookcases and a tinted floor.
     /// - Two faint reading lamps per section, warm with a hint of the section colour, no shadows (the shadow atlas is full).
     /// - A faint green EXIT sign over each of the three doors, on the library side.
     /// - One landmark per section in a dead end: a fallen bookcase, a returns trolley, a reading desk, a bench.
@@ -45,7 +44,6 @@ namespace Confiscated
         Transform root,dressing;
         Shader flat;Material signTemplate;
         readonly Dictionary<Vector2Int,int> visits=new();readonly Dictionary<Vector2Int,float> lastEnter=new();
-        readonly HashSet<Vector2Int> signed=new();
         Vector2Int lastCell=new(-1,-1);float nextMutter;int mutterCount;
 
         public static int SectionOf(Vector2Int c)=>Inside(c)&&!Clearing.Contains(c)?(c.y>=5?0:2)+(c.x>=8?1:0):-1;
@@ -69,7 +67,6 @@ namespace Confiscated
             TintBookcases(maze);
             if(flat!=null)Floors();
             Lamps();
-            Boards();
             if(flat!=null)ExitSigns();
             Landmarks(maze);
         }
@@ -136,35 +133,6 @@ namespace Confiscated
             m.SetColor("_BaseColor",c);if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",null);return lit[c]=m;
         }
 
-        // ---------- Section boards ----------
-        /// <summary>Boards where the paths cross into a section (from another one or the clearing) and inside each door.</summary>
-        void Boards()
-        {
-            for(int c=0;c<Cols;c++)for(int r=0;r<Rows;r++)
-            {
-                var cell=new Vector2Int(c,r);int s=SectionOf(cell);if(s<0)continue;
-                foreach(var d in Steps)
-                {
-                    var from=cell-d;if(Wall(cell,Vector2Int.zero-d)||!Inside(from)||SectionOf(from)==s)continue;
-                    // Walking in along d: the board faces you on the far wall, else on a side wall.
-                    Board(cell,d);
-                }
-            }
-            foreach(var cell in DoorCells)if(SectionOf(cell)>=0)
-            {var d=cell.x==0?Vector2Int.right:cell.y==Rows-1?Vector2Int.down:Vector2Int.up;Board(cell,d);}
-        }
-        void Board(Vector2Int cell,Vector2Int heading)
-        {
-            if(signed.Contains(cell))return;
-            var face=Wall(cell,heading)?heading:Steps.FirstOrDefault(d=>d!=Vector2Int.zero-heading&&Wall(cell,d));
-            if(face==Vector2Int.zero)return;
-            signed.Add(cell);var s=Sections[SectionOf(cell)];
-            Vector3 dir=new(face.x,0,face.y);var at=Centre(cell)+dir*(Span(face)/2-ShelfDepth/2-.015f)+Vector3.up*1.62f;
-            var g=Box(dressing,"Section board - "+s.name,at,Quaternion.LookRotation(dir),new Vector3(.62f,.24f,.02f),Lit(s.colour));
-            var cream=Box(g.transform,"Label",Vector3.zero,Quaternion.identity,Vector3.one,Lit(new Color(.95f,.92f,.84f)));
-            cream.transform.localPosition=new Vector3(0,0,-.3f);cream.transform.localScale=new Vector3(.86f,.7f,.5f);
-            Lettering(dressing,s.name,at-dir*.02f,dir,.009f);
-        }
         static void Lettering(Transform parent,string text,Vector3 at,Vector3 dir,float size)
         {
             var g=new GameObject("Lettering");g.transform.SetParent(parent,true);g.transform.SetPositionAndRotation(at,Quaternion.LookRotation(dir));
@@ -206,7 +174,6 @@ namespace Confiscated
             var mr=shade.GetComponent<MeshRenderer>();mr.sharedMaterial=flat!=null?Flat(warm*3.5f,false):Lit(warm);mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             var l=new GameObject("Light").AddComponent<Light>();l.transform.SetParent(lamp,false);l.transform.position=wall+Vector3.up*2.05f-dir*.35f;
             l.type=LightType.Point;l.color=warm;l.intensity=LampIntensity;l.range=LampRange;l.shadows=LightShadows.None;
-            Board(cell,face);
         }
 
         // ---------- Exits ----------
@@ -232,7 +199,7 @@ namespace Confiscated
             var reserved=Reserved();
             Vector2Int DeadEnd(int s)
             {
-                var ends=All().Where(c=>SectionOf(c)==s&&!reserved.Contains(c)&&!signed.Contains(c)&&Openings(c)==1).ToList();
+                var ends=All().Where(c=>SectionOf(c)==s&&!reserved.Contains(c)&&Openings(c)==1).ToList();
                 if(ends.Count==0)return new Vector2Int(-1,-1);
                 var cells=All().Where(c=>SectionOf(c)==s).ToList();var mid=cells.Aggregate(Vector2.zero,(a,c)=>a+(Vector2)c)/cells.Count;
                 var pick=ends.OrderBy(c=>((Vector2)c-mid).sqrMagnitude).First();reserved.Add(pick);return pick;
