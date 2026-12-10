@@ -22,6 +22,8 @@ namespace Confiscated
         void Awake()
         {
             volume=GetComponent<Volume>();volume.isGlobal=true;volume.weight=0;
+            // Full game: sections, faint lamps, exit signs and landmarks so the maze can be learned (LibraryWayfinding).
+            if(!DemoBuild.On)gameObject.AddComponent<LibraryWayfinding>().room=room;
             // The library's own eerie loop (seamless: LibraryMusicLoop is crossfaded at its loop point).
             music=SchoolAudio.Create(gameObject,SchoolAudio.Channel.Music);music.clip=Resources.Load<AudioClip>("Audio/LibraryMusicLoop");music.loop=true;music.playOnAwake=false;
             music.spatialBlend=0;music.volume=0;music.priority=150;
