@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -10,6 +11,7 @@ namespace Confiscated
     /// Escape (or gamepad Start) pauses: resume, restart the run, settings, back to the title, quit. Added by GameManager and built on
     /// first use, so scene rebuilds cannot lose it. The world stops (timeScale 0, audio paused) but the run clock is real time and keeps
     /// going, as RunTiming documents: pausing must not be a way to plan a leaderboard route for free.
+    /// The full game swaps the lone full screen toggle for a Graphics card (VideoSettings); the demo keeps the toggle.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
@@ -18,7 +20,9 @@ namespace Confiscated
         static readonly Color Cream=new(.97f,.94f,.83f),Ink=new(.055f,.075f,.105f),Amber=new(1,.87f,.51f);
         Canvas canvas;
         Button resume;
-        Text effectsLabel,screenLabel,hintsLabel;
+        Text effectsLabel,screenLabel,hintsLabel,sizeLabel,vsyncLabel,capLabel,shadowLabel;
+        GameObject graphics;CanvasGroup page;Button graphicsButton;
+        readonly List<Vector2Int> sizes=new();int sizeIndex;
         PlayerInteractor player;FirstPersonController movement;
         bool oldMove,oldLook,oldInput,oldCursor,oldAudio,modalLastFrame,fullScreen;
         CursorLockMode oldLock;
@@ -41,7 +45,7 @@ namespace Confiscated
         {
             var kb=Keyboard.current;var pad=Gamepad.current;
             bool pressed=(kb!=null&&kb.escapeKey.wasPressedThisFrame)||(pad!=null&&pad.startButton.wasPressedThisFrame);
-            if(IsOpen){if(pressed&&Time.unscaledTime>openedAt+.15f)Close();return;}
+            if(IsOpen){if(pressed&&Time.unscaledTime>openedAt+.15f){if(graphics!=null&&graphics.activeSelf)ShowGraphics(false);else Close();}return;}
             // Escape also closes the bag and the detention games. Whichever Update runs first, that press must not pause too.
             bool modal=ModalOpen();
             if(pressed&&!modal&&!modalLastFrame&&CanOpen())Open();
@@ -60,7 +64,7 @@ namespace Confiscated
             oldMove=movement.MovementLocked;oldLook=movement.LookLocked;oldInput=player.InputLocked;
             movement.MovementLocked=movement.LookLocked=true;player.InputLocked=true;
             Time.timeScale=0;AudioListener.pause=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
-            IsOpen=true;openedAt=Time.unscaledTime;canvas.gameObject.SetActive(true);Refresh();
+            IsOpen=true;openedAt=Time.unscaledTime;canvas.gameObject.SetActive(true);ShowGraphics(false);
             EventSystem.current?.SetSelectedGameObject(resume.gameObject);
         }
         public void Close()
@@ -91,12 +95,41 @@ namespace Confiscated
             feel.SetIntensity(feel.intensity>.75f?.5f:feel.intensity>.01f?0:1);Refresh();
         }
         void ToggleScreen(){fullScreen=!fullScreen;Screen.fullScreen=fullScreen;Refresh();}
+        void ShowGraphics(bool show)
+        {
+            if(graphics==null){Refresh();return;}
+            if(show)ListSizes();
+            graphics.SetActive(show);page.interactable=!show;Refresh();
+            EventSystem.current?.SetSelectedGameObject(show?screenLabel.transform.parent.gameObject:graphicsButton.gameObject);
+        }
+        // Every size the monitor offers, plus whatever the window is now, smallest first.
+        void ListSizes()
+        {
+            sizes.Clear();
+            foreach(var r in Screen.resolutions){var s=new Vector2Int(r.width,r.height);if(r.height>=600&&!sizes.Contains(s))sizes.Add(s);}
+            var now=new Vector2Int(Screen.width,Screen.height);if(!sizes.Contains(now))sizes.Add(now);
+            sizes.Sort((a,b)=>a.x!=b.x?a.x.CompareTo(b.x):a.y.CompareTo(b.y));sizeIndex=sizes.IndexOf(now);
+        }
+        void StepSize(int by)
+        {
+            if(sizes.Count==0)return;
+            sizeIndex=(sizeIndex+by+sizes.Count)%sizes.Count;var s=sizes[sizeIndex];
+            Screen.SetResolution(s.x,s.y,fullScreen);Refresh();
+        }
         void Refresh()
         {
             var feel=movement!=null?movement.GetComponent<ChaseCamera>():null;
             float f=feel!=null?feel.intensity:1;
             effectsLabel.text="CAMERA + VHS: "+(f==0?"OFF":f<1?"REDUCED":"NORMAL");
             screenLabel.text=fullScreen?"FULL SCREEN":"WINDOWED";
+            if(graphics!=null)
+            {
+                sizeLabel.text=sizes.Count>0?sizes[sizeIndex].x+" x "+sizes[sizeIndex].y:Screen.width+" x "+Screen.height;
+                bool sync=VideoSettings.VSync;int cap=VideoSettings.FrameCap;
+                vsyncLabel.text="VSYNC: "+(sync?"ON":"OFF");
+                capLabel.text=sync?"FRAME CAP: SET BY VSYNC":"FRAME CAP: "+(cap==0?"OFF":cap+" FPS");capLabel.color=sync?new Color(.45f,.42f,.36f):Ink;
+                shadowLabel.text="SHADOWS: "+(VideoSettings.LowShadows?"LOW":"HIGH");
+            }
             hintsLabel.text=ContextualControlHints.AlwaysShow?"HINTS: ALWAYS":"HINTS: FADE WHEN LEARNED";
         }
 
@@ -129,16 +162,42 @@ namespace Confiscated
             Setting(p,"FIELD OF VIEW",.68f,.58f,50,90,feel.BaseFov,v=>feel.SetBaseFov(v),v=>Mathf.RoundToInt(v)+"°");
             effectsLabel=MakeButton("Effects",p,new Vector2(.68f,.44f),new Vector2(.96f,.51f),CycleEffects).GetComponentInChildren<Text>();effectsLabel.fontSize=22;
             hintsLabel=MakeButton("Hints",p,new Vector2(.68f,.33f),new Vector2(.96f,.40f),()=>{ContextualControlHints.AlwaysShow=!ContextualControlHints.AlwaysShow;Refresh();}).GetComponentInChildren<Text>();hintsLabel.fontSize=20;
-            screenLabel=MakeButton("Screen",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),ToggleScreen).GetComponentInChildren<Text>();screenLabel.fontSize=22;
+            if(VideoSettings.Active)
+            {
+                graphicsButton=MakeButton("Graphics",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),()=>ShowGraphics(true));graphicsButton.GetComponentInChildren<Text>().fontSize=22;
+                page=paper.gameObject.AddComponent<CanvasGroup>();BuildGraphics(root.transform);
+            }
+            else{screenLabel=MakeButton("Screen",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),ToggleScreen).GetComponentInChildren<Text>();screenLabel.fontSize=22;}
 
             KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("T","torch"));
             KeyRow(p,.025f,.10f,("F LMB","interact"),("1 RMB","wind-up toy"),("2 G","glue"),("TAB","bag"));
             root.SetActive(false);
         }
-        void Setting(Transform parent,string name,float x,float y,float low,float high,float value,UnityEngine.Events.UnityAction<float> change,System.Func<float,string> display)
+        // A card over the pause page. The page underneath goes non-interactable so pad and keyboard focus stays on the card.
+        void BuildGraphics(Transform root)
         {
-            var label=Label("",parent,new Vector2(x,y+.045f),new Vector2(x+.28f,y+.09f),21,Ink);
-            MakeSlider(name,parent,new Vector2(x,y),new Vector2(x+.28f,y+.04f),low,high,value,v=>{change(v);label.text=name+"  "+display(v);});
+            graphics=ImageRect("Graphics",root,Vector2.zero,Vector2.one,new Color(.02f,.03f,.05f,.6f)).gameObject;
+            var card=ImageRect("Graphics card",graphics.transform,new Vector2(.29f,.1f),new Vector2(.71f,.9f),Cream);
+            var edge=Rect("Pencil edge",card.transform,Vector2.zero,Vector2.one).gameObject.AddComponent<SketchBorder>();edge.color=Ink;edge.raycastTarget=false;
+            var p=card.transform;
+            var title=Label("GRAPHICS",p,new Vector2(.06f,.87f),new Vector2(.94f,.97f),46,Ink);title.alignment=TextAnchor.MiddleCenter;
+            screenLabel=Option("Screen",p,.75f,ToggleScreen);
+            MakeButton("<",p,new Vector2(.07f,.63f),new Vector2(.19f,.72f),()=>StepSize(-1));
+            MakeButton(">",p,new Vector2(.81f,.63f),new Vector2(.93f,.72f),()=>StepSize(1));
+            sizeLabel=Label("",p,new Vector2(.21f,.63f),new Vector2(.79f,.72f),26,Ink);sizeLabel.alignment=TextAnchor.MiddleCenter;
+            vsyncLabel=Option("VSync",p,.51f,()=>{VideoSettings.VSync=!VideoSettings.VSync;Refresh();});
+            capLabel=Option("Frame cap",p,.39f,()=>{if(!VideoSettings.VSync)VideoSettings.NextFrameCap();Refresh();});
+            shadowLabel=Option("Shadows",p,.27f,()=>{VideoSettings.LowShadows=!VideoSettings.LowShadows;Refresh();});
+            Setting(p,"RENDER SCALE",.07f,.155f,VideoSettings.MinScale,1,VideoSettings.RenderScale,v=>VideoSettings.RenderScale=Mathf.Round(v*20)/20,v=>Mathf.RoundToInt(Mathf.Round(v*20)*5)+"%",.86f);
+            MakeButton("Back",p,new Vector2(.07f,.03f),new Vector2(.35f,.12f),()=>ShowGraphics(false));
+            graphics.SetActive(false);
+        }
+        static Text Option(string name,Transform parent,float y,UnityEngine.Events.UnityAction action)
+        {var t=MakeButton(name,parent,new Vector2(.07f,y),new Vector2(.93f,y+.09f),action).GetComponentInChildren<Text>();t.fontSize=24;return t;}
+        void Setting(Transform parent,string name,float x,float y,float low,float high,float value,UnityEngine.Events.UnityAction<float> change,System.Func<float,string> display,float width=.28f)
+        {
+            var label=Label("",parent,new Vector2(x,y+.045f),new Vector2(x+width,y+.09f),21,Ink);
+            MakeSlider(name,parent,new Vector2(x,y),new Vector2(x+width,y+.04f),low,high,value,v=>{change(v);label.text=name+"  "+display(v);});
         }
         static void KeyRow(Transform paper,float bottom,float top,params (string keys,string label)[] hints)
         {

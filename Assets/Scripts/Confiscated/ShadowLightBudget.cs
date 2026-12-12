@@ -41,7 +41,8 @@ namespace Confiscated
                 foreach(var l in pool)if(l!=null&&l.isActiveAndEnabled&&l.intensity>0&&(l.transform.position-eye).sqrMagnitude<l.range*l.range*1.6f)ranked.Add(l);
                 // A light behind a wall throws no shadow you can see: lights with a clear line to the eye come first.
                 ranked.Sort((a,b)=>Score(a,eye).CompareTo(Score(b,eye)));
-                wanted.Clear();for(int i=0;i<ranked.Count&&wanted.Count<budget;i++)wanted.Add(ranked[i]);
+                int cap=VideoSettings.LowShadows?Mathf.Min(budget,2):budget;
+                wanted.Clear();for(int i=0;i<ranked.Count&&wanted.Count<cap;i++)wanted.Add(ranked[i]);
             }
             float step=Time.unscaledDeltaTime*strength/Mathf.Max(.01f,fadeSeconds);
             foreach(var l in pool)
