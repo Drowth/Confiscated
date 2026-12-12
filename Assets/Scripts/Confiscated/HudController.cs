@@ -25,7 +25,7 @@ namespace Confiscated
         Image caretakerSeenImage;
         RectTransform caretakerSeenRect;
         Vector2 caretakerSeenRestPos;
-        CaretakerAI caretaker;
+        CaretakerAI caretaker;float nextCaretakerLookup;
         float statusUntil;
         PlayerInventory inventory;
 
@@ -104,7 +104,7 @@ namespace Confiscated
         void UpdateCaretakerSeenIndicator()
         {
             if(caretakerSeenImage==null)return;
-            if(caretaker==null)caretaker=Object.FindFirstObjectByType<CaretakerAI>();
+            if(caretaker==null&&Time.unscaledTime>=nextCaretakerLookup){nextCaretakerLookup=Time.unscaledTime+1;caretaker=Object.FindFirstObjectByType<CaretakerAI>();}
             var game=GameManager.Instance;
             bool seen=caretaker!=null&&caretaker.CanCurrentlySeePlayer&&game!=null&&game.IsPlaying&&!ComicDialogue.IsActive;
             if(caretakerSeenImage.gameObject.activeSelf!=seen)caretakerSeenImage.gameObject.SetActive(seen);

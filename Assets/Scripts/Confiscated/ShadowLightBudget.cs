@@ -16,6 +16,8 @@ namespace Confiscated
         public float strength=.7f,fadeSeconds=.35f;
         readonly List<Light> pool=new();
         readonly List<Light> ranked=new();
+        readonly Dictionary<Light,float> scores=new();
+        System.Comparison<Light> byScore;
         readonly HashSet<Light> wanted=new();
         float next;
 
@@ -40,7 +42,10 @@ namespace Confiscated
                 ranked.Clear();
                 foreach(var l in pool)if(l!=null&&l.isActiveAndEnabled&&l.intensity>0&&(l.transform.position-eye).sqrMagnitude<l.range*l.range*1.6f)ranked.Add(l);
                 // A light behind a wall throws no shadow you can see: lights with a clear line to the eye come first.
-                ranked.Sort((a,b)=>Score(a,eye).CompareTo(Score(b,eye)));
+                // Scored once each: the sort would otherwise repeat every linecast many times over.
+                scores.Clear();foreach(var l in ranked)scores[l]=Score(l,eye);
+                byScore??=(a,b)=>scores[a].CompareTo(scores[b]);
+                ranked.Sort(byScore);
                 wanted.Clear();for(int i=0;i<ranked.Count&&wanted.Count<budget;i++)wanted.Add(ranked[i]);
             }
             float step=Time.unscaledDeltaTime*strength/Mathf.Max(.01f,fadeSeconds);
