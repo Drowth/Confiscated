@@ -93,7 +93,7 @@ namespace Confiscated
                 material.SetVector("_BlinkEye2",new Vector4(.306f,.831f,.028f,.043f));
                 material.SetVector("_BlinkEye3",new Vector4(.662f,.803f,.028f,.043f));
                 material.SetVector("_BlinkEye4",new Vector4(.727f,.831f,.028f,.043f));
-                artwork.sharedMaterial=material;
+                artwork.sharedMaterial=material;CharacterShadowLighting.Invalidate();
                 var rearTexture=Resources.Load<Texture2D>("Art/CopycatRearWalk");
                 if(rearTexture!=null)
                 {

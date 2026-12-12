@@ -8,8 +8,18 @@ namespace Confiscated
     {
         readonly HashSet<Light> selected = new();
         readonly HashSet<Light> wanted = new();
+        // Scanning every MeshRenderer in the school is a visible hitch, so the cutout characters are found once
+        // and only re-found when something says the cast changed, or while the game is paused anyway.
+        readonly List<MeshRenderer> characters = new();
+        readonly Dictionary<Shader, bool> cutoutShaders = new();
+        static bool dirty;
         Light[] fixtures;
+        FirstPersonController player;
         float nextUpdate;
+        bool scannedThisPause;
+
+        /// <summary>Anything that creates a cutout character at runtime calls this; the next update finds it.</summary>
+        public static void Invalidate() => dirty = true;
 
         void Awake()
         {
@@ -22,25 +32,53 @@ namespace Confiscated
                     if (light.shadows != LightShadows.None) selected.Add(light);
                 }
             fixtures = lights.ToArray();
+            dirty = true;
+        }
+
+        bool IsCutout(Material material)
+        {
+            if (material == null) return false;
+            var shader = material.shader;
+            if (shader == null) return false;
+            if (!cutoutShaders.TryGetValue(shader, out bool cutout))
+            {
+                string name = shader.name;
+                cutout = name == "Confiscated/Character Cutout" || name == "Confiscated/Chatterbox Cutout";
+                cutoutShaders[shader] = cutout;
+            }
+            return cutout;
+        }
+
+        void Scan()
+        {
+            dirty = false;
+            characters.Clear();
+            // Inactive ones are kept too: whether each is showing is checked on every update.
+            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (IsCutout(renderer.sharedMaterial)) characters.Add(renderer);
         }
 
         void Update()
         {
             if (Time.unscaledTime < nextUpdate) return;
             nextUpdate = Time.unscaledTime + .3f;
+            // A paused game (dialogue, menus) hides the cost of one safety rescan.
+            if (Time.timeScale > 0) scannedThisPause = false;
+            else if (!scannedThisPause) { scannedThisPause = true; dirty = true; }
+            if (dirty) Scan();
             wanted.Clear();
             var camera = Camera.main;
-            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            foreach (var renderer in characters)
             {
-                if (!renderer.enabled || renderer.sharedMaterial == null) continue;
-                string shader = renderer.sharedMaterial.shader.name;
-                if (shader != "Confiscated/Character Cutout" && shader != "Confiscated/Chatterbox Cutout") continue;
-                if (camera != null && (renderer.transform.position - camera.transform.position).sqrMagnitude > 28f * 28f)
-                    continue;
-                AddNearest(renderer.transform.position);
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+                if (!IsCutout(renderer.sharedMaterial)) continue;
+                Vector3 position = renderer.transform.position;
+                if (camera != null && (position - eye).sqrMagnitude > 28f * 28f) continue;
+                AddNearest(position);
             }
-            var player = FindAnyObjectByType<FirstPersonController>();
-            if (player != null) AddNearest(player.transform.position + Vector3.up);
+            if (player == null) player = FindAnyObjectByType<FirstPersonController>();
+            if (player != null && player.gameObject.activeInHierarchy) AddNearest(player.transform.position + Vector3.up);
 
             foreach (var light in selected)
                 if (!wanted.Contains(light) && light != null) light.shadows = LightShadows.None;
