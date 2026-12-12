@@ -74,7 +74,7 @@ namespace Confiscated
 
         void Update()
         {
-            if (PauseMenu.IsOpen || ComicDialogue.IsActive || Current == State.Menu || Current == State.Playing || Current == State.Detention) return;
+            if (SceneFader.Busy || PauseMenu.IsOpen || ComicDialogue.IsActive || Current == State.Menu || Current == State.Playing || Current == State.Detention) return;
             var kb = Keyboard.current;
             if (Time.unscaledTime < retryAvailableAt) return;
             if(kb!=null&&kb.mKey.wasPressedThisFrame){ReturnToTitle();return;}
@@ -310,18 +310,20 @@ namespace Confiscated
 
         public void Restart()
         {
+            if(SceneFader.Busy)return;
             retryChase = caretakerEndedRun || (Current == State.Won && SchoolRunController.Instance != null);
             ComicDialogue.Cancel();
             Time.timeScale = 1f;
             var scene = SceneManager.GetActiveScene();
-            SceneManager.LoadScene(scene.buildIndex >= 0 ? scene.buildIndex : 0);
+            SceneFader.Load(scene.buildIndex >= 0 ? scene.buildIndex : 0);
         }
         /// <summary>From the pause menu: straight back into a fresh chase from the classroom, skipping the title and the lesson.</summary>
-        public void RestartRun(){Restart();retryChase=SchoolRunController.Instance!=null;}
+        public void RestartRun(){if(SceneFader.Busy)return;Restart();retryChase=SchoolRunController.Instance!=null;}
         public void ReturnToTitle()
         {
+            if(SceneFader.Busy)return;
             retryChase=false;SchoolGameMode.Select(false);ComicDialogue.Cancel();Time.timeScale=1;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().path);
+            SceneFader.Load(SceneManager.GetActiveScene().path);
         }
     }
 }
