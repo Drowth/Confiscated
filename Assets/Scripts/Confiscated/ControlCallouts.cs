@@ -37,7 +37,7 @@ namespace Confiscated
             if(torch==null)torch=GetComponent<PlayerTorch>();
             if(decoy==null)decoy=GetComponent<ClockworkDecoy>();
             if(glue==null)glue=GetComponent<GlueDeployer>();
-            Introduce(0,torch!=null&&torch.HasTorch,"T","switch your torch on and off",ContextualControlHints.Action.Torch);
+            Introduce(0,torch!=null&&torch.HasTorch,"T","switch your torch on and off. Hold it to put the torch away",ContextualControlHints.Action.Torch);
             Introduce(1,decoy!=null&&decoy.Charges>0,"1 RMB","drop the wind-up duck. Its quacking draws the caretaker away",ContextualControlHints.Action.Toy);
             Introduce(2,glue!=null&&glue.Charges>0,"2 G","glue the corridor behind you",ContextualControlHints.Action.Glue);
 
