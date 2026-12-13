@@ -21,7 +21,8 @@ namespace Confiscated
         RectTransform sheet,ghostRect;
         Image ghost;
         Text satchelCount,lockerCount,message;
-        Text title,safeTitle,useTitle,handHint;
+        Text title,safeTitle,useTitle;
+        RectTransform handHint,dressing;
         // Satchel mode's right-hand page: belongings and pockets, or the codex. Every square has a hover tooltip.
         ItemTooltip tooltip;
         RectTransform pocketsPage,codexPage;
@@ -103,7 +104,7 @@ namespace Confiscated
             useTitle.rectTransform.anchoredPosition=local?new Vector2(213-768,512-790):new Vector2(1144-768,512-345);
             useTitle.color=local?new Color(.97f,.91f,.74f):Ink;
             lockerCount.gameObject.SetActive(local);
-            usePanel.gameObject.SetActive(local);useTitle.gameObject.SetActive(local);if(handHint!=null)handHint.gameObject.SetActive(local);
+            usePanel.gameObject.SetActive(local);useTitle.gameObject.SetActive(local);if(handHint!=null)handHint.gameObject.SetActive(local);if(dressing!=null)dressing.gameObject.SetActive(local);
             ShowCodex(false);pocketsPage.gameObject.SetActive(!local);
         }
         void Refresh()
@@ -279,6 +280,7 @@ namespace Confiscated
             title=Label("YOUR LOCKER",new Vector2(768,56),new Vector2(760,60),40,Ink);
             Label("SATCHEL",new Vector2(392,287),new Vector2(380,44),32,new Color(.97f,.91f,.74f));
             safeTitle=Label("LOCKER",new Vector2(1074,290),new Vector2(390,45),30,Ink);
+            if(!DemoBuild.On)Dress();
             for(int i=0;i<6;i++)Slot(InventoryContainer.Satchel,i,new Vector2(218+(i%3)*174,453+(i/3)*166),142);
             for(int i=0;i<9;i++)Slot(InventoryContainer.Locker,i,new Vector2(943+(i%3)*132,413+(i/3)*134),114);
             remoteCover=Rect("Held item paper",sheet,new Vector2(1144-768,512-518),new Vector2(760,780));
@@ -286,7 +288,7 @@ namespace Confiscated
             var coverEdge=Rect("Drawn paper edges",remoteCover,Vector2.zero,remoteCover.sizeDelta);var ce=coverEdge.gameObject.AddComponent<SketchBorder>();ce.color=Ink;ce.raycastTarget=false;
             Slot(InventoryContainer.Use,0,new Vector2(392,790),142);usePanel=(RectTransform)slots[slots.Count-1].transform;
             useTitle=Label("IN HAND",new Vector2(213,790),new Vector2(160,50),30,Ink);
-            if(!DemoBuild.On){handHint=Label("The torch only shines from your hand.\nPress T to take it out of the satchel.",new Vector2(660,790),new Vector2(330,100),18,new Color(.97f,.91f,.74f));handHint.fontStyle=FontStyle.Normal;}
+            if(!DemoBuild.On)TorchNote();
             tooltip=ItemTooltip.Create((RectTransform)go.transform);
             BuildPages(remoteCover);
             satchelCount=Label("CARRIED  0 / 6",new Vector2(392,910),new Vector2(550,35),24,Ink);
@@ -300,6 +302,23 @@ namespace Confiscated
             var caption=Rect("Close caption",close,Vector2.zero,new Vector2(202,50));AddText(caption,"Close  [Tab]",22,Ink);
             ghostRect=Rect("Dragged item",sheet,Vector2.zero,new Vector2(118,118));ghost=ghostRect.gameObject.AddComponent<Image>();ghost.preserveAspect=true;ghost.raycastTarget=false;
             ghost.gameObject.SetActive(false);tooltip.transform.SetAsLastSibling();canvas.gameObject.SetActive(false);
+        }
+        /// <summary>Full game: pupil drawings and stickers on the locker frame and door, drawn under the squares.</summary>
+        void Dress()
+        {
+            var art=Resources.Load<Texture2D>("Art/UI/T_Locker_Dressing");if(art==null)return;
+            dressing=Rect("Locker dressing",sheet,new Vector2(1161.5f-768,512-421),new Vector2(749,658));
+            var image=dressing.gameObject.AddComponent<Image>();image.raycastTarget=false;
+            image.sprite=Sprite.Create(art,new Rect(0,0,art.width,art.height),new Vector2(.5f,.5f),100);
+        }
+        /// <summary>Full game: the torch reminder is ink on a paper tag, kept inside the satchel flap so it reads on the leather.</summary>
+        void TorchNote()
+        {
+            var size=new Vector2(236,92);
+            handHint=Rect("Torch note",sheet,new Vector2(598-768,512-790),size);handHint.localRotation=Quaternion.Euler(0,0,2);
+            var paper=handHint.gameObject.AddComponent<Image>();paper.sprite=slotPaper;paper.raycastTarget=false;
+            var edge=Rect("Drawn edges",handHint,Vector2.zero,size).gameObject.AddComponent<SketchBorder>();edge.color=Ink;edge.raycastTarget=false;
+            var text=AddText(Rect("Words",handHint,Vector2.zero,size-new Vector2(22,14)),"The torch only shines from your hand.\nPress T to take it out.",18,Ink);text.fontStyle=FontStyle.Normal;
         }
         void Slot(InventoryContainer container,int index,Vector2 pixel,float size)
         {
