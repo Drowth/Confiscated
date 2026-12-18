@@ -53,6 +53,7 @@ namespace Confiscated
         void Begin(Texture2D art,Action callback)
         {
             finished=callback;oldTime=Time.timeScale;Time.timeScale=0;
+            Showing=true;
             Build(art);music=OpeningDiaryMusic.Play(transform);
             HideOtherCanvases();
             beat=0;startedAt=beatAt=Time.unscaledTime;SetBeat();
@@ -131,9 +132,13 @@ namespace Confiscated
 
         void SetBeat(){caption.text=Lines[beat];progress.text="LAST PAGE  /  "+(beat+1)+" OF 4";}
 
+        /// <summary>True while the diary pages fill the screen: HUD ceremony (the new-objective slip) waits for it.</summary>
+        public static bool Showing {get;private set;}
+        void OnDestroy(){Showing=false;}
         void Finish(bool skipped=false)
         {
             if(ending)return;ending=true;
+            Showing=false;
             music?.Release(skipped);music=null;
             Time.timeScale=oldTime;
             foreach(var other in hiddenCanvases)if(other!=null)other.enabled=true;
