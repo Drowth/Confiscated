@@ -270,10 +270,20 @@ namespace Confiscated
             else next = HasStoreKey?"Find the CONFISCATED box in STORE.":"Take the STORE key from the key cabinet in the SCHOOL OFFICE.";
             HudController.Instance?.SetObjective("Belongings recovered: " + Count + "/5\n" + next);
         }
+        bool escaping;
         public void Escape()
         {
-            if (!ReadyToEscape) return;
+            if (!ReadyToEscape || escaping) return;
             PauseStaff();
+            // First escape only: the last diary page plays before the results. The clock stops at the door, not after it.
+            if (ClosingDiaryComic.Due)
+            {
+                Timing.Stop(); escaping = true;
+                period.Player.InputLocked = true;
+                var mover = period.Player.GetComponent<FirstPersonController>(); if (mover != null) mover.MovementLocked = mover.LookLocked = true;
+                if (ClosingDiaryComic.Show(() => { escaping = false; GameManager.Instance.CompleteSchoolRun("All five belongings recovered."); })) return;
+                escaping = false;
+            }
             GameManager.Instance.CompleteSchoolRun("All five belongings recovered.");
         }
     }
