@@ -69,7 +69,7 @@ namespace Confiscated
             bool changed=false;
             for(int i=0;i<5;i++){bool has=run.Has(i);if(has&&!held[i])ticks[i]=0;changed|=has!=held[i];held[i]=has;ticks[i]=has?Mathf.Min(1,ticks[i]+Time.deltaTime*2.5f):0;}
             if(changed)Paint();
-            extraShown=SatchelPickup.InPlay;bool satchel=SatchelPickup.Held;if(satchel&&!extraHeld)extraTick=0;extraHeld=satchel;extraTick=satchel?Mathf.Min(1,extraTick+Time.deltaTime*2.5f):0;
+            extraShown=SatchelPickup.InPlay;bool satchel=SatchelPickup.Held||SatchelPickup.Returned;if(satchel&&!extraHeld)extraTick=0;extraHeld=satchel;extraTick=satchel?Mathf.Min(1,extraTick+Time.deltaTime*2.5f):0;
             if(extraShown&&extraPicture==null&&chalk!=null)BuildExtraPicture();
             if(extraPicture!=null){extraPicture.gameObject.SetActive(extraShown);extraPicture.color=extraHeld?Color.white:new Color(.42f,.42f,.42f,.6f);}
             SetVerticesDirty();if(chalk!=null)chalk.SetVerticesDirty();
