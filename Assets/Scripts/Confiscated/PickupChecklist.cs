@@ -46,7 +46,7 @@ namespace Confiscated
         /// <summary>The satchel's own drawing in the sixth box, under the chalk-tick layer. Without it the pencil silhouette stays.</summary>
         void BuildExtraPicture()
         {
-            var art=Resources.Load<Texture2D>(SatchelPickup.ArtPath);if(art==null)return;
+            var art=Resources.Load<Texture2D>(SatchelPickup.IconPath);if(art==null)return;
             var go=new GameObject("Belonging 5 (satchel)",typeof(RectTransform),typeof(RawImage));go.transform.SetParent(transform,false);
             go.transform.SetSiblingIndex(chalk.transform.GetSiblingIndex());
             var rt=(RectTransform)go.transform;rt.anchorMin=rt.anchorMax=Vector2.zero;rt.pivot=new Vector2(.5f,.5f);

@@ -15,7 +15,7 @@ namespace Confiscated
         public static bool Held {get;private set;}
         /// <summary>It is part of this run at all: shows the sixth box on the belongings list.</summary>
         public static bool InPlay=>Held||IsolationRoom.Open;
-        public const string ArtPath="Art/UI/T_UI_Belonging_Satchel";
+        public const string ArtPath="Art/SatchelCutout",IconPath="Art/UI/T_UI_Belonging_Satchel";
         static readonly Vector3 ClippingSpot=new(-39.05f,1.57f,75.66f);
         GameObject visual;
         BoxCollider grab;
