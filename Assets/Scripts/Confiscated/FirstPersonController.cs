@@ -179,7 +179,7 @@ namespace Confiscated
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            mouseSensitivity=PlayerPrefs.GetFloat(SensitivityKey,mouseSensitivity);
+            mouseSensitivity=PlayerPrefs.GetFloat(SensitivityKey,mouseSensitivity);lastPosition=transform.position;
             chaseCamera=GetComponent<ChaseCamera>();if(chaseCamera==null)chaseCamera=gameObject.AddComponent<ChaseCamera>();
             if(GetComponent<PlayerBreathingAudio>()==null)gameObject.AddComponent<PlayerBreathingAudio>();
             if(GetComponent<PlayerFootstepAudio>()==null)gameObject.AddComponent<PlayerFootstepAudio>();
@@ -248,14 +248,39 @@ namespace Confiscated
             HandleLean();
         }
 
+        [Header("Head bob (full game)")]
+        [Tooltip("Metres the eyes dip on each footfall at walking pace; sprinting dips a little further.")]
+        [SerializeField] float bobHeight=.024f;
+        [SerializeField] float bobSway=.009f,bobRollDegrees=.45f;
+        float bobPhase,bobAmount;bool bobApplied;Vector3 lastPosition;
+        /// <summary>Ground speed from where the body really went this frame, so a wall, a lock or a warp never reads as walking.</summary>
+        public Vector3 GroundVelocity {get;private set;}
+        /// <summary>Radians through the walk cycle (pi per stride, matching the footsteps) and how hard the player is striding (0 still, 1 walking).</summary>
+        public float StridePhase=>bobPhase;
+        public float StrideAmount=>bobAmount;
+        void TrackStride()
+        {
+            float dt=Time.deltaTime;if(dt<=0)return;
+            var moved=transform.position-lastPosition;moved.y=0;lastPosition=transform.position;
+            GroundVelocity=moved/dt;float speed=GroundVelocity.magnitude;
+            bool striding=speed>.25f&&speed<12&&!IsFallen;if(!striding)GroundVelocity=Vector3.zero;
+            if(striding)bobPhase+=speed*dt*Mathf.PI/(IsSprinting?1.3f:1.05f);
+            bobAmount=Mathf.MoveTowards(bobAmount,striding?Mathf.Clamp(speed/walkSpeed,.4f,1.4f):0,dt*4);
+        }
         void LateUpdate()
         {
+            TrackStride();
             if(IsFallen){PoseFall();return;}
             if(LookLocked||ComicDialogue.IsActive||cameraPivot==null)return;
             bool lookingBack=Keyboard.current!=null&&Keyboard.current.spaceKey.isPressed;
             if(lookingBack&&GameManager.Instance!=null&&GameManager.Instance.IsPlaying&&Time.timeScale>0)ContextualControlHints.Used(ContextualControlHints.Action.LookBack);
-            cameraPivot.localRotation=Quaternion.Euler(new Vector3(pitch,lookingBack?180:0,-lean*leanRollDegrees)+(chaseCamera!=null?chaseCamera.ExhaustionSway:Vector3.zero));
-            var p=cameraPivot.localPosition;p.x=lean*leanDistance;cameraPivot.localPosition=p;
+            // Head bob: the eyes dip on each footfall and rock a little from foot to foot. "Camera and VHS effects" scales it, off removes it.
+            float bob=DemoBuild.On?0:bobAmount*(chaseCamera!=null?chaseCamera.intensity:1),rock=Mathf.Sin(bobPhase)*bob;
+            cameraPivot.localRotation=Quaternion.Euler(new Vector3(pitch,lookingBack?180:0,-lean*leanRollDegrees-rock*bobRollDegrees)+(chaseCamera!=null?chaseCamera.ExhaustionSway:Vector3.zero));
+            var p=cameraPivot.localPosition;p.x=lean*leanDistance+rock*bobSway;
+            // Height is only touched while striding (and for the one frame that settles it), like the crouch: seats and set pieces place the camera themselves.
+            if(bob>0||bobApplied){p.y=Mathf.Lerp(ChildEyeHeight,CrouchEyeHeight,crouch)+(Mathf.Cos(bobPhase*2)-1)*.5f*bobHeight*bob;bobApplied=bob>0;}
+            cameraPivot.localPosition=p;
         }
 
         /// <summary>
