@@ -12,6 +12,9 @@ namespace Confiscated
         readonly float[] ticks=new float[5];readonly bool[] held=new bool[5];
         readonly RawImage[] pictures=new RawImage[5];readonly Material[] greys=new Material[5];
         Ticks chalk;
+        // The sixth box (someone else's satchel) hangs under the fifth, and only exists once the satchel is in play.
+        float extraTick;bool extraHeld,extraShown;
+        Vector2 ExtraCell=>Cell(4)-new Vector2(0,86);
         public float Tick(int i)=>ticks[i];
         public bool HasPicture(int i)=>pictures[i]!=null;
         Vector2 Cell(int i){var r=rectTransform.rect;return new Vector2(r.xMin+18+i*86,r.yMin+31);}
@@ -56,6 +59,7 @@ namespace Confiscated
             bool changed=false;
             for(int i=0;i<5;i++){bool has=run.Has(i);if(has&&!held[i])ticks[i]=0;changed|=has!=held[i];held[i]=has;ticks[i]=has?Mathf.Min(1,ticks[i]+Time.deltaTime*2.5f):0;}
             if(changed)Paint();
+            extraShown=SatchelPickup.InPlay;bool satchel=SatchelPickup.Held;if(satchel&&!extraHeld)extraTick=0;extraHeld=satchel;extraTick=satchel?Mathf.Min(1,extraTick+Time.deltaTime*2.5f):0;
             SetVerticesDirty();if(chalk!=null)chalk.SetVerticesDirty();
         }
         protected override void OnDestroy(){foreach(var m in greys)if(m!=null)Destroy(m);base.OnDestroy();}
@@ -88,6 +92,17 @@ namespace Confiscated
                 if(i==3){Box(vh,p+new Vector2(0,19),new Vector2(52,10),c);Circle(vh,p+new Vector2(9,13),5,c);Circle(vh,p+new Vector2(43,13),5,c);}
                 if(i==4){Box(vh,p+new Vector2(12,8),new Vector2(28,23),c);Box(vh,p+new Vector2(15,32),new Vector2(22,13),c);Circle(vh,p+new Vector2(21,39),2,c);Circle(vh,p+new Vector2(31,39),2,c);Line(vh,p+new Vector2(18,8),p+new Vector2(15,0),c);Line(vh,p+new Vector2(34,8),p+new Vector2(37,0),c);}
             }
+            if(extraShown)
+            {
+                Vector2 p=ExtraCell;Color c=extraHeld?new Color(.92f,.92f,.77f):new Color(.67f,.68f,.6f,.8f);
+                Fill(vh,p-new Vector2(8,22),new Vector2(70,76),new Color(.07f,.08f,.1f,extraHeld?.5f:.62f));
+                Box(vh,p-new Vector2(8,22),new Vector2(70,76),new Color(.88f,.86f,.72f,extraHeld?.8f:.45f));
+                // Satchel: body, flap line, two buckles, strap.
+                Box(vh,p+new Vector2(6,2),new Vector2(42,30),c);Line(vh,p+new Vector2(6,20),p+new Vector2(48,20),c);
+                Line(vh,p+new Vector2(16,20),p+new Vector2(16,12),c);Line(vh,p+new Vector2(38,20),p+new Vector2(38,12),c);
+                Line(vh,p+new Vector2(10,32),p+new Vector2(27,44),c);Line(vh,p+new Vector2(27,44),p+new Vector2(44,32),c);
+                if(chalk==null)DrawTick(vh,p,extraTick);
+            }
             // With no artwork there is no top layer, so the ticks are drawn here as before.
             if(chalk==null)for(int i=0;i<5;i++)DrawTick(vh,Cell(i),ticks[i]);
         }
@@ -100,6 +115,7 @@ namespace Confiscated
             {
                 vh.Clear();if(owner==null)return;
                 for(int i=0;i<5;i++)DrawTick(vh,owner.Cell(i),owner.ticks[i]);
+                if(owner.extraShown)DrawTick(vh,owner.ExtraCell,owner.extraTick);
             }
         }
     }
