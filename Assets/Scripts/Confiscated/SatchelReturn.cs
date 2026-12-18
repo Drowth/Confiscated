@@ -88,7 +88,8 @@ namespace Confiscated
             float spoken=Speak(run!=null&&run.caretaker!=null?run.caretaker.transform.position+Vector3.up*1.7f:transform.position,"CaretakerSorry",5.5f);
             HudController.Instance?.SetBark("Caretaker: "+CaretakerLine,spoken+.4f);
             yield return new WaitForSeconds(spoken+1.1f);
-            spoken=Speak(transform.position+Vector3.up*.3f,"CopycatRemembered",2.6f);
+            var her=ShowHer();
+            spoken=Speak(her!=null?her.transform.position+Vector3.up*1.2f:transform.position+Vector3.up*.3f,"CopycatRemembered",2.6f);
             HudController.Instance?.SetBark(Name+": "+HerLine,spoken+.4f);
             yield return new WaitForSeconds(spoken+1.4f);
             GameManager.Instance?.CompleteRemembered();
@@ -106,6 +107,29 @@ namespace Confiscated
             var agent=him.GetComponent<NavMeshAgent>();
             if(agent!=null&&agent.enabled)agent.Warp(spot.position);else him.transform.position=spot.position;
             him.transform.rotation=Quaternion.LookRotation(-outward);
+        }
+
+        /// <summary>
+        /// She steps inside the doorway and waves: the one time she is seen moving on her own account. The Copycat who
+        /// was waiting by the boards is put away so there are never two of her.
+        /// </summary>
+        GameObject ShowHer()
+        {
+            var art=Resources.Load<Texture2D>("Art/CopycatWave");var shader=Shader.Find("Confiscated/Character Cutout");
+            var boards=FindFirstObjectByType<BoardedDoorway>();
+            if(art==null||shader==null||boards==null)return null;
+            var copycat=FindFirstObjectByType<CopycatStudent>();if(copycat!=null)copycat.gameObject.SetActive(false);
+            Vector3 door=boards.transform.position,inward=transform.position-door;inward.y=0;inward=new Vector3(Mathf.Sign(inward.x),0,0);
+            // Just inside, to one side of the opening, so the caretaker behind her in the corridor still shows.
+            var root=new GameObject("Wendy, waving");root.transform.position=new Vector3(door.x+inward.x*.55f,0,door.z+.45f);
+            root.AddComponent<BillboardY>();
+            var quad=GameObject.CreatePrimitive(PrimitiveType.Quad);quad.name="Waving artwork";Destroy(quad.GetComponent<Collider>());
+            float tall=1.5f,wide=tall*art.width/art.height;
+            quad.transform.SetParent(root.transform,false);quad.transform.localPosition=new Vector3(0,tall/2,0);quad.transform.localScale=new Vector3(wide,tall,1);
+            var paint=new Material(shader){name="Wendy waving (runtime)"};paint.SetTexture("_BaseMap",art);paint.SetFloat("_Cutoff",.35f);
+            quad.GetComponent<MeshRenderer>().sharedMaterial=paint;
+            CharacterShadowLighting.Invalidate();
+            return root;
         }
 
         /// <summary>Plays a recorded line from Resources/Audio if it exists. Returns how long to hold its caption.</summary>
