@@ -30,6 +30,10 @@ namespace Confiscated.EditorTools
                 scenes=scenes,locationPathName=Path.Combine(folder,"Confiscated.exe"),
                 target=BuildTarget.StandaloneWindows64,options=BuildOptions.CompressWithLz4HC});
             AssetDatabase.DeleteAsset(StampAsset);
+            // Without steam_appid.txt beside the exe, SteamLeaderboard.RelaunchThroughSteam quits and Steam starts the INSTALLED
+            // copy instead, so the "playtest" on screen is the old Steam build. Playtest folders are never uploaded (the store
+            // build refuses this file), so it is safe here.
+            if(report.summary.result==BuildResult.Succeeded)File.WriteAllText(Path.Combine(folder,"steam_appid.txt"),SteamLeaderboard.AppId.ToString());
             var s=report.summary;
             File.WriteAllText(ResultFile,$"{s.result}\n{folder}\nscenes: {string.Join(", ",scenes)}\nsize: {s.totalSize/1048576f:F0} MB\ntime: {s.totalTime}\nerrors: {s.totalErrors} warnings: {s.totalWarnings}\ngame: full{(wasDemo?" (demo mode was ticked in the editor; it has been unticked)":"")}\n");
             Debug.Log("[PlaytestBuild] "+s.result+" -> "+folder);
