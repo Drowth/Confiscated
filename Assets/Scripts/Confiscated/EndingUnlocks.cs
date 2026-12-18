@@ -4,7 +4,7 @@ namespace Confiscated
     /// <summary>Persistent record of which School Run endings the player has reached, shown on the title screen.</summary>
     public static class EndingUnlocks
     {
-        public enum Ending { Caught, Completed, FastRun, QuackEscape, DarkEscape }
+        public enum Ending { Caught, Completed, FastRun, QuackEscape, DarkEscape, Remembered }
         static string Key(Ending e) => "Confiscated.Ending.v1." + e;
         /// <summary>Steamworks achievement API name, e.g. ENDING_FASTRUN.</summary>
         public static string AchievementId(Ending e) => "ENDING_" + e.ToString().ToUpperInvariant();

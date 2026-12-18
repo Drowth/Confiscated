@@ -14,10 +14,10 @@ namespace Confiscated
             "First, my yo-yo. Apparently it was 'a distraction'.",
             "Then my game. I wasn't even playing it.",
             "The skateboard went next. The wheels hadn't touched the floor.",
-            "Even my robot. The caretaker says I can have them back at the end of term.",
+            "Even my robot. He says I'll get them back at the end of term. There's a box in his office from kids who left years ago.",
             "Now my phone makes five. I'm getting them all back today."
         };
-        static readonly float[] Seconds = { 3.6f, 3.6f, 3.6f, 4.2f, 4.5f };
+        static readonly float[] Seconds = { 3.6f, 3.6f, 3.6f, 5.6f, 4.5f };
         static readonly Color Paper = new Color(.95f,.91f,.77f), Ink = new Color(.07f,.09f,.13f);
 
         public static bool Show(FirstPersonController movement, PlayerInteractor interactor, Action finished)

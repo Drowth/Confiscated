@@ -266,6 +266,19 @@ namespace Confiscated
             ScheduleCredits();
         }
 
+        /// <summary>The secret ending: the satchel is back on its desk in the reflection room (<see cref="SatchelReturn"/>). No time, no leaderboard.</summary>
+        public void CompleteRemembered()
+        {
+            if (!IsPlaying || SchoolRunController.Instance == null) return;
+            SchoolRunController.Instance.PauseStaff();
+            Current = State.Won; EndRound();
+            EndingUnlocks.Unlock(EndingUnlocks.Ending.Remembered);
+            HudController.Instance?.SetObjective("REMEMBERED");
+            HudController.Instance?.ShowOverlay("REMEMBERED", "SECRET ENDING UNLOCKED\nYou came for five things that were yours.\nYou gave back the one that wasn't.\n\n" + SatchelReturn.Name + ". Class of 1986." + ChatReport() + Keys("\n\nR: retry   M: title / game modes"));
+            if (!DemoBuild.On && endMenu != null) endMenu.Show(false, Time.unscaledTime);
+            ScheduleCredits();
+        }
+
         /// <summary>Demo builds stop here after <see cref="DemoBuild.ItemCap"/> belongings: W opens the Steam page, R retries, M title.</summary>
         public void EndDemo()
         {

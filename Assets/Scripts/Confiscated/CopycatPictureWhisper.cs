@@ -25,6 +25,14 @@ namespace Confiscated
             voice.volume=.48f;
         }
 
+        /// <summary>After the REMEMBERED ending the 1986 class picture has her name on its blank label, in a newer hand.</summary>
+        void Start()
+        {
+            if(DemoBuild.On||picture==null||clips==null||!EndingUnlocks.IsUnlocked(EndingUnlocks.Ending.Remembered))return;
+            if(!System.Array.Exists(clips,c=>c!=null&&c.name=="04_CountedKeys"))return;
+            var named=Resources.Load<Texture2D>("Art/CopycatThenNamed");if(named!=null)picture.material.mainTexture=named;
+        }
+
         void Update()
         {
             if(GameManager.Instance==null||!GameManager.Instance.IsPlaying||ComicDialogue.IsActive||Time.timeScale<=0)
