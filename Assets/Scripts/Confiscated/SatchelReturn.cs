@@ -23,6 +23,7 @@ namespace Confiscated
         public static void Install()
         {
             if(DemoBuild.On||FindFirstObjectByType<SatchelReturn>()!=null)return;
+            HangBlackboard();
             var desk=GameObject.Find("Isolation desk");
             Vector3 at=desk!=null?desk.transform.position:DeskFallback;
             var root=new GameObject("Satchel desk (secret ending)");
@@ -31,6 +32,26 @@ namespace Confiscated
             root.transform.position=top;
             var spot=root.AddComponent<SatchelReturn>();
             spot.zone=root.AddComponent<BoxCollider>();spot.zone.center=new Vector3(0,.2f,0);spot.zone.size=new Vector3(.9f,.5f,.9f);spot.zone.enabled=false;
+        }
+
+        /// <summary>Her lines, on the one bare wall of the room (the south one, above the tally marks). Part of the room, so the blackout treats it the same.</summary>
+        static void HangBlackboard()
+        {
+            var room=FindFirstObjectByType<IsolationRoom>();var chalk=Resources.Load<Texture2D>("Art/Isolation/Blackboard");
+            if(room==null||chalk==null||room.transform.Find("Blackboard")!=null)return;
+            var board=new GameObject("Blackboard").transform;board.SetParent(room.transform,true);
+            // South wall's inner face is z 3.63; the room runs x -18.2 .. -14.96. Faces north, into the room.
+            board.SetPositionAndRotation(new Vector3(-16.58f,1.52f,3.665f),Quaternion.identity);
+            var lit=Shader.Find("Universal Render Pipeline/Lit");if(lit==null)return;
+            var frame=GameObject.CreatePrimitive(PrimitiveType.Cube);frame.name="Frame";Destroy(frame.GetComponent<Collider>());
+            frame.transform.SetParent(board,false);frame.transform.localScale=new Vector3(1.9f,.98f,.03f);
+            var wood=new Material(lit){color=new Color(.3f,.2f,.12f)};wood.SetFloat("_Smoothness",.1f);frame.GetComponent<MeshRenderer>().sharedMaterial=wood;
+            var face=GameObject.CreatePrimitive(PrimitiveType.Quad);face.name="Chalk face";Destroy(face.GetComponent<Collider>());
+            // A quad shows on its local -Z side: turned round to show towards +Z.
+            face.transform.SetParent(board,false);face.transform.localPosition=new Vector3(0,0,.017f);face.transform.localRotation=Quaternion.Euler(0,180,0);
+            face.transform.localScale=new Vector3(1.8f,.9f,1);
+            var slate=new Material(lit){name="Reflection room blackboard (runtime)"};slate.SetTexture("_BaseMap",chalk);slate.SetFloat("_Smoothness",.05f);
+            face.GetComponent<MeshRenderer>().sharedMaterial=slate;
         }
 
         bool Ready=>SatchelPickup.Held&&!playing&&IsolationRoom.Open;
