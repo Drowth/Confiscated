@@ -21,6 +21,8 @@ namespace Confiscated
         public bool IsEquipped(InventoryItemKind kind)=>Equipped?.definition.kind==kind;
         /// <summary>Takes a satchel item into the hand; whatever was held goes into the square it left. False if it isn't in the satchel.</summary>
         public bool Equip(InventoryItemKind kind){if(IsEquipped(kind))return true;int i=Find(InventoryContainer.Satchel,kind);return i>=0&&Move(InventoryContainer.Satchel,i,InventoryContainer.Use,0,out _);}
+        /// <summary>Puts whatever is in the hand into the first empty satchel square. False if the hand is empty or the satchel is full.</summary>
+        public bool Unequip(){if(Equipped==null)return false;int empty=Array.FindIndex(satchel,e=>e==null);return empty>=0&&Move(InventoryContainer.Use,0,InventoryContainer.Satchel,empty,out _);}
         public bool HasCarried(InventoryItemKind kind)=>Contains(InventoryContainer.Satchel,kind)||Contains(InventoryContainer.Use,kind);
         void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();}
         public event Action Changed;
