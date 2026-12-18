@@ -46,7 +46,8 @@ namespace Confiscated
                 scores.Clear();foreach(var l in ranked)scores[l]=Score(l,eye);
                 byScore??=(a,b)=>scores[a].CompareTo(scores[b]);
                 ranked.Sort(byScore);
-                wanted.Clear();for(int i=0;i<ranked.Count&&wanted.Count<budget;i++)wanted.Add(ranked[i]);
+                int cap=VideoSettings.LowShadows?Mathf.Min(budget,2):budget;
+                wanted.Clear();for(int i=0;i<ranked.Count&&wanted.Count<cap;i++)wanted.Add(ranked[i]);
             }
             float step=Time.unscaledDeltaTime*strength/Mathf.Max(.01f,fadeSeconds);
             foreach(var l in pool)
