@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 namespace Confiscated
 {
     /// <summary>A pupil hiding in a library-maze alcove. Once Smith spots her she follows, advancing only while unseen,
-    /// betrays Smith, then flees.</summary>
+    /// betrays Smith, then flees. Once the reflection room can be opened (<see cref="IsolationRoom.Open"/>) she stops
+    /// all that and waits by its boarded door instead, still only moving while unseen.</summary>
     [DisallowMultipleComponent]
     public sealed class CopycatStudent : MonoBehaviour
     {
@@ -22,6 +23,7 @@ namespace Confiscated
         Vector3 lastPosition,fleeTarget;
         float travelled,fleeAt,fleeDeadline,rearmAt;
         bool triggered,speaking,fleeing,completed,watched,hiding,wasSeen;
+        bool waiting;Vector3 waitSpot;
 
         public bool Triggered=>triggered;
         public bool Speaking=>speaking;
@@ -130,6 +132,7 @@ namespace Confiscated
             if(movement==null)movement=run.period.Player.GetComponent<FirstPersonController>();
             Transform player=run.period.Player.transform;
             LightAndBlink(run.period.Player);
+            if(IsolationRoom.Open&&!speaking){WaitByTheBoards(player);Animate();return;}
             if(fleeing){Flee();Animate();return;}
             if(speaking)
             {
@@ -165,6 +168,22 @@ namespace Confiscated
                 agent.SetDestination(player.position);
             }
             Animate();
+        }
+
+        /// <summary>No more telling: she goes to the boarded door and stands there, showing Smith where.</summary>
+        void WaitByTheBoards(Transform player)
+        {
+            if(!waiting)
+            {
+                var boards=FindFirstObjectByType<BoardedDoorway>();
+                if(boards==null||!NavMesh.SamplePosition(boards.transform.position,out var spot,3f,NavMesh.AllAreas)){StopAgent();return;}
+                waiting=true;waitSpot=spot.position;
+                triggered=true;fleeing=false;hiding=false;if(giggle!=null)giggle.Stop();
+            }
+            watched=PlayerCanSeeMe();
+            Vector3 left=waitSpot-transform.position;left.y=0;
+            if(watched||left.magnitude<=1.1f||!agent.isOnNavMesh){StopAgent();Face(player.position);return;}
+            agent.speed=3.6f;agent.stoppingDistance=.9f;agent.isStopped=false;agent.SetDestination(waitSpot);
         }
 
         bool ClearView(Transform player)

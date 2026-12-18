@@ -37,7 +37,7 @@ namespace Confiscated
             if(dwell<DwellSeconds)return;
             int index=nextLine%clips.Length;
             if(clips[index]==null){dwell=0;return;}
-            voice.clip=clips[index];voice.Play();activeVoice=voice;
+            voice.clip=clips[index];voice.Play();activeVoice=voice;CopycatMemories.Hear(clips[index]);
             if(lines!=null&&index<lines.Length)
                 HudController.Instance?.SetBark("A faint voice: "+lines[index],voice.clip.length+.3f);
             nextLine=(index+1)%clips.Length;nextAllowed=Time.time+RepeatDelay;
