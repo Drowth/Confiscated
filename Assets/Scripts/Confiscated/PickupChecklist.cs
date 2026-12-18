@@ -13,7 +13,7 @@ namespace Confiscated
         readonly RawImage[] pictures=new RawImage[5];readonly Material[] greys=new Material[5];
         Ticks chalk;
         // The sixth box (someone else's satchel) hangs under the fifth, and only exists once the satchel is in play.
-        float extraTick;bool extraHeld,extraShown;
+        float extraTick;bool extraHeld,extraShown;RawImage extraPicture;
         Vector2 ExtraCell=>Cell(4)-new Vector2(0,86);
         public float Tick(int i)=>ticks[i];
         public bool HasPicture(int i)=>pictures[i]!=null;
@@ -43,6 +43,16 @@ namespace Confiscated
             chalk=top.GetComponent<Ticks>();chalk.owner=this;chalk.raycastTarget=false;
             Paint();SetVerticesDirty();
         }
+        /// <summary>The satchel's own drawing in the sixth box, under the chalk-tick layer. Without it the pencil silhouette stays.</summary>
+        void BuildExtraPicture()
+        {
+            var art=Resources.Load<Texture2D>(SatchelPickup.ArtPath);if(art==null)return;
+            var go=new GameObject("Belonging 5 (satchel)",typeof(RectTransform),typeof(RawImage));go.transform.SetParent(transform,false);
+            go.transform.SetSiblingIndex(chalk.transform.GetSiblingIndex());
+            var rt=(RectTransform)go.transform;rt.anchorMin=rt.anchorMax=Vector2.zero;rt.pivot=new Vector2(.5f,.5f);
+            rt.anchoredPosition=new Vector2(10+4*86+35,9+38-86);rt.sizeDelta=new Vector2(58,58);
+            extraPicture=go.GetComponent<RawImage>();extraPicture.texture=art;extraPicture.raycastTarget=false;
+        }
         void Paint()
         {
             for(int i=0;i<5;i++)
@@ -60,6 +70,8 @@ namespace Confiscated
             for(int i=0;i<5;i++){bool has=run.Has(i);if(has&&!held[i])ticks[i]=0;changed|=has!=held[i];held[i]=has;ticks[i]=has?Mathf.Min(1,ticks[i]+Time.deltaTime*2.5f):0;}
             if(changed)Paint();
             extraShown=SatchelPickup.InPlay;bool satchel=SatchelPickup.Held;if(satchel&&!extraHeld)extraTick=0;extraHeld=satchel;extraTick=satchel?Mathf.Min(1,extraTick+Time.deltaTime*2.5f):0;
+            if(extraShown&&extraPicture==null&&chalk!=null)BuildExtraPicture();
+            if(extraPicture!=null){extraPicture.gameObject.SetActive(extraShown);extraPicture.color=extraHeld?Color.white:new Color(.42f,.42f,.42f,.6f);}
             SetVerticesDirty();if(chalk!=null)chalk.SetVerticesDirty();
         }
         protected override void OnDestroy(){foreach(var m in greys)if(m!=null)Destroy(m);base.OnDestroy();}
@@ -97,10 +109,11 @@ namespace Confiscated
                 Vector2 p=ExtraCell;Color c=extraHeld?new Color(.92f,.92f,.77f):new Color(.67f,.68f,.6f,.8f);
                 Fill(vh,p-new Vector2(8,22),new Vector2(70,76),new Color(.07f,.08f,.1f,extraHeld?.5f:.62f));
                 Box(vh,p-new Vector2(8,22),new Vector2(70,76),new Color(.88f,.86f,.72f,extraHeld?.8f:.45f));
+                if(extraPicture==null){
                 // Satchel: body, flap line, two buckles, strap.
                 Box(vh,p+new Vector2(6,2),new Vector2(42,30),c);Line(vh,p+new Vector2(6,20),p+new Vector2(48,20),c);
                 Line(vh,p+new Vector2(16,20),p+new Vector2(16,12),c);Line(vh,p+new Vector2(38,20),p+new Vector2(38,12),c);
-                Line(vh,p+new Vector2(10,32),p+new Vector2(27,44),c);Line(vh,p+new Vector2(27,44),p+new Vector2(44,32),c);
+                Line(vh,p+new Vector2(10,32),p+new Vector2(27,44),c);Line(vh,p+new Vector2(27,44),p+new Vector2(44,32),c);}
                 if(chalk==null)DrawTick(vh,p,extraTick);
             }
             // With no artwork there is no top layer, so the ticks are drawn here as before.

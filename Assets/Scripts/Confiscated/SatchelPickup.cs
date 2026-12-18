@@ -5,8 +5,8 @@ namespace Confiscated
     /// <summary>
     /// The sixth belonging, and not Smith's: a 1986 satchel the caretaker never gave back. It only turns up in his office
     /// once the reflection room can be opened (<see cref="IsolationRoom.Open"/>: Dark Mode, every picture voice heard),
-    /// on the desk under the newspaper clipping. Built in code so the hand-built scene is not touched. The model is a
-    /// stand-in of primitives until Resources/Art/Satchel (a prefab) exists.
+    /// on the desk under the newspaper clipping. Built in code so the hand-built scene is not touched. It is a flat
+    /// cutout of its drawing (<see cref="ArtPath"/>), like the characters, unless a 3D prefab exists at Resources/Art/Satchel.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SatchelPickup : Interactable
@@ -15,6 +15,7 @@ namespace Confiscated
         public static bool Held {get;private set;}
         /// <summary>It is part of this run at all: shows the sixth box on the belongings list.</summary>
         public static bool InPlay=>Held||IsolationRoom.Open;
+        public const string ArtPath="Art/UI/T_UI_Belonging_Satchel";
         static readonly Vector3 ClippingSpot=new(-39.05f,1.57f,75.66f);
         GameObject visual;
         BoxCollider grab;
@@ -83,6 +84,14 @@ namespace Confiscated
             {
                 visual=Instantiate(made,transform);visual.name="Satchel model";
                 foreach(var c in visual.GetComponentsInChildren<Collider>())c.enabled=false;
+            }
+            else if(Resources.Load<Texture2D>(ArtPath) is Texture2D drawing&&Shader.Find("Confiscated/Character Cutout") is Shader cutout)
+            {
+                visual=new GameObject("Satchel cutout");visual.transform.SetParent(transform,false);visual.AddComponent<BillboardY>();
+                var quad=GameObject.CreatePrimitive(PrimitiveType.Quad);quad.name="Satchel artwork";Destroy(quad.GetComponent<Collider>());
+                quad.transform.SetParent(visual.transform,false);quad.transform.localPosition=new Vector3(0,.23f,0);quad.transform.localScale=new Vector3(.48f,.48f,1);
+                var paint=new Material(cutout){name="Satchel (runtime)"};paint.SetTexture("_BaseMap",drawing);paint.SetFloat("_Cutoff",.4f);
+                quad.GetComponent<MeshRenderer>().sharedMaterial=paint;
             }
             else
             {
