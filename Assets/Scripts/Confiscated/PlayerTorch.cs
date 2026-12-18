@@ -14,7 +14,7 @@ namespace Confiscated
         // Full game: T held this long puts the torch back in the satchel (a tap still switches it).
         public const float StowHoldSeconds=.35f;
         bool pressing;float pressedFor;
-        // Held-torch motion (full game): it bobs with each stride, trails a turn of the head and leans with a sidestep.
+        // Held-torch motion (full game; amounts doubled 2026-12-18, the first pass was too slight to notice): it bobs with each stride, trails a turn of the head and leans with a sidestep.
         static readonly Vector3 HeldPosition=new Vector3(-.23f,-.22f,.40f);
         static readonly Quaternion HeldRotation=Quaternion.Euler(-3,5,-8);
         FirstPersonController body;ChaseCamera comfort;
@@ -98,12 +98,10 @@ namespace Confiscated
                 // Turning the head: the torch trails behind, then catches up.
                 var turn=Vector2.ClampMagnitude(new Vector2(Mathf.DeltaAngle(lastYaw,yaw),Mathf.DeltaAngle(lastPitch,pitch))/(dt*120),1);
                 look=Vector2.Lerp(look,turn,1-Mathf.Exp(-dt*9));
-                Vector3 v=body!=null&&body.Controller!=null?transform.InverseTransformDirection(body.Controller.velocity):Vector3.zero;v.y=0;
-                float speed=v.magnitude;bool moving=speed>.25f&&speed<12;
-                // In step with the footsteps: one swing left and right for every two strides.
-                if(moving)stride+=speed*dt*Mathf.PI/(body.IsSprinting?1.3f:1.05f);
-                bob=Mathf.MoveTowards(bob,moving?Mathf.Clamp(speed/2.4f,.4f,1.5f):0,dt*4);
-                drift=Vector2.Lerp(drift,moving?Vector2.ClampMagnitude(new Vector2(v.x,v.z)/4,1):Vector2.zero,1-Mathf.Exp(-dt*7));
+                // The stride comes from the body (FirstPersonController), so the torch, the head bob and the footsteps keep one rhythm.
+                Vector3 v=body!=null?transform.InverseTransformDirection(body.GroundVelocity):Vector3.zero;v.y=0;
+                if(body!=null){stride=body.StridePhase-.6f;bob=body.StrideAmount;}
+                drift=Vector2.Lerp(drift,Vector2.ClampMagnitude(new Vector2(v.x,v.z)/4,1),1-Mathf.Exp(-dt*7));
             }
             lastYaw=yaw;lastPitch=pitch;
             float k=comfort!=null?Mathf.Lerp(.4f,1,comfort.intensity):1;
@@ -111,8 +109,8 @@ namespace Confiscated
             if(model!=null)
             {
                 float down=1-Mathf.SmoothStep(0,1,raise);
-                model.transform.localPosition=HeldPosition+k*new Vector3(swing*.007f-look.x*.014f-drift.x*.008f,step*.0045f+breath*.0015f+look.y*.01f,-drift.y*.01f)+Vector3.down*(down*.32f);
-                model.transform.localRotation=HeldRotation*Quaternion.Euler(k*(-look.y*2.5f+step*.6f)+down*25,k*-look.x*3.5f,k*(swing*1.2f-drift.x*2.5f));
+                model.transform.localPosition=HeldPosition+k*new Vector3(swing*.016f-look.x*.022f-drift.x*.012f,step*.011f+breath*.002f+look.y*.015f,-drift.y*.014f)+Vector3.down*(down*.32f);
+                model.transform.localRotation=HeldRotation*Quaternion.Euler(k*(-look.y*3.5f+step*1.5f)+down*25,k*-look.x*5,k*(swing*2.6f-drift.x*3.5f));
             }
             if(beam!=null)beam.transform.localRotation=Quaternion.Euler(k*(-look.y*1.2f+step*.25f),k*(-look.x*1.6f+swing*.35f),0);
         }
