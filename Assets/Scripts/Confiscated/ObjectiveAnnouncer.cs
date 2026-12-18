@@ -30,7 +30,7 @@ namespace Confiscated
         void Update()
         {
             var game=GameManager.Instance;
-            bool visible=game!=null&&game.IsPlaying&&!ComicDialogue.IsActive&&!PauseMenu.IsOpen&&Time.timeScale>0;
+            bool visible=game!=null&&game.IsPlaying&&!ComicDialogue.IsActive&&!PauseMenu.IsOpen&&Time.timeScale>0&&!OpeningDiaryComic.Showing&&!ClosingDiaryComic.Showing;
             if(pending!=null&&visible)Begin();
             if(slip!=null)
             {

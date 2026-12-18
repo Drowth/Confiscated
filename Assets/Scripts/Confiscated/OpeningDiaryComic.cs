@@ -49,6 +49,7 @@ namespace Confiscated
         void Begin(Texture2D art, FirstPersonController mover, PlayerInteractor actor, Action callback)
         {
             movement=mover;interactor=actor;finished=callback;
+            Showing=true;
             oldTime=Time.timeScale;Time.timeScale=0;
             if(movement!=null){oldMove=movement.MovementLocked;oldLook=movement.LookLocked;movement.MovementLocked=movement.LookLocked=true;}
             if(interactor!=null){oldInput=interactor.InputLocked;interactor.InputLocked=true;interactor.SuppressActionsThisFrame();}
@@ -167,9 +168,13 @@ namespace Confiscated
             frame.gameObject.SetActive(beat<4);
         }
 
+        /// <summary>True while the diary pages fill the screen: HUD ceremony (the new-objective slip) waits for it.</summary>
+        public static bool Showing {get;private set;}
+        void OnDestroy(){Showing=false;}
         void Finish(bool skipped=false)
         {
             if(ending)return;ending=true;
+            Showing=false;
             music?.Release(skipped);music=null;
             Time.timeScale=oldTime;
             if(movement!=null){movement.MovementLocked=oldMove;movement.LookLocked=oldLook;}
