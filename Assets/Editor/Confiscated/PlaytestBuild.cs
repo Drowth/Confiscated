@@ -40,7 +40,7 @@ namespace Confiscated.EditorTools
         }
         const string StampAsset="Assets/Resources/BuildStamp.txt";
         /// <summary>Short hash of the checked-out commit, read from .git (no git process needed); "no commit" if it can't be read.</summary>
-        static string Commit()
+        internal static string Commit()
         {
             try
             {
