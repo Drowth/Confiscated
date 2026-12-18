@@ -175,7 +175,8 @@ namespace Confiscated
         void LateUpdate(){if(movement!=null&&GameManager.Instance.IsPlaying&&!IsComplete)Objective();}
         void Objective()
         {
-            string next=Current==Phase.PhoneRinging?"Your phone just buzzed...":Current==Phase.Confiscation?"Your phone is being taken to the caretaker's office.":
+            // The buzz is not a task: the full game shows no objective until the phone is taken (demo text unchanged).
+            string next=Current==Phase.PhoneRinging?(DemoBuild.On?"Your phone just buzzed...":""):Current==Phase.Confiscation?"Your phone is being taken to the caretaker's office.":
                 !PapersDelivered?"Deliver the newsletters to the office tray.":
                 GameManager.Instance.officeMission.OfficeUnlocked?"Recover your phone from the CONFISCATED box.":
                 inventory.HasCarried(InventoryItemKind.OfficeKey)?"Unlock the caretaker's office door.":
