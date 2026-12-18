@@ -89,7 +89,26 @@ namespace Confiscated.EditorTools
             File.WriteAllLines(Path.Combine(root,"PackedAssets.tsv"),new[]{"Bytes\tSource asset"}.Concat(assets.Select(a=>a.size+"\t"+a.path)));
             long bytes=Directory.GetFiles(player,"*",SearchOption.AllDirectories).Sum(p=>new FileInfo(p).Length);
             File.AppendAllText(ResultFile,$"Upload folder: {player}\nInstalled bytes: {bytes}\n");
+            if(kind!=Kind.Itch)PointSteamUploadAt(kind,root,player);
             Debug.Log("[ReleaseBuild] Ready for testing: "+player);
+        }
+        /// <summary>
+        /// Rewrites ContentRoot and Desc in Tools/steam/app_build_&lt;app id&gt;.vdf so the steamcmd upload sends THIS build.
+        /// Left to hand it was missed (2026-12-18: an upload re-sent the 8 November build, "0 files changed").
+        /// </summary>
+        static void PointSteamUploadAt(Kind kind,string root,string player)
+        {
+            string vdf=Path.GetFullPath("Tools/steam/app_build_"+(kind==Kind.Demo?DemoBuild.AppId:SteamLeaderboard.AppId)+".vdf");
+            if(!File.Exists(vdf)){Debug.LogWarning("[ReleaseBuild] No Steam upload file at "+vdf+"; set ContentRoot by hand.");return;}
+            var lines=File.ReadAllLines(vdf);
+            for(int i=0;i<lines.Length;i++)
+            {
+                string t=lines[i].TrimStart();
+                if(t.StartsWith("\"ContentRoot\""))lines[i]="\t\"ContentRoot\" \""+player.TrimEnd('\\','/')+"\\\"";
+                else if(t.StartsWith("\"Desc\""))lines[i]="\t\"Desc\" \""+Path.GetFileName(root)+", "+PlaytestBuild.Commit()+"\"";
+            }
+            File.WriteAllText(vdf,string.Join("\n",lines)+"\n");
+            File.AppendAllText(ResultFile,"Steam upload file: "+vdf+" (now points at this build)\n");
         }
     }
 }
