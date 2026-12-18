@@ -25,6 +25,8 @@ namespace Confiscated
             if(string.IsNullOrEmpty(last))return;
             pending=last;
         }
+        /// <summary>Drops an objective still waiting to be announced. One already on screen plays out.</summary>
+        public void Cancel(){pending=null;}
         void Update()
         {
             var game=GameManager.Instance;
