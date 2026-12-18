@@ -133,6 +133,8 @@ namespace Confiscated
             text ??= "";
             // Full game: a changed objective is announced (ObjectiveAnnouncer). The demo just swaps the text.
             if (!DemoBuild.On && text.Length > 0 && text != objectiveText.text) { if (announcer == null) announcer = gameObject.AddComponent<ObjectiveAnnouncer>(); announcer.Announce(text); }
+            // An objective cleared before its slip appeared (it was queued behind dialogue) is no longer news.
+            if (text.Length == 0 && announcer != null) announcer.Cancel();
             objectiveText.text = text;
         }
 

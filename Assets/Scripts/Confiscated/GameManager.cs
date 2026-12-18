@@ -66,7 +66,9 @@ namespace Confiscated
         {
             Current=State.Playing;
             GetComponent<DarkModeController>()?.Begin();
-            HudController.Instance?.SetObjective("CONFISCATED!\nGet your phone back from the caretaker's office,\nthen escape through the window you came in.");
+            // The window break-in is the old office chapter's brief. The school day sets its own objectives (SchoolPeriodController).
+            if(schoolPeriod==null)HudController.Instance?.SetObjective("CONFISCATED!\nGet your phone back from the caretaker's office,\nthen escape through the window you came in.");
+            else HudController.Instance?.SetObjective("");
             HudController.Instance?.SetPhoneState(HudController.PhoneState.Hidden, 0f);
             if (schoolPeriod != null) schoolPeriod.Begin();
             else if (officeMission != null) officeMission.Begin();
