@@ -19,4 +19,13 @@ namespace Confiscated
         /// <summary>Opens the full game's page in the Steam client, where the player is already signed in to wishlist.</summary>
         public static void OpenStore()=>Application.OpenURL("steam://store/"+SteamLeaderboard.AppId);
     }
+#if UNITY_EDITOR && CONFISCATED_DEMO
+    /// <summary>Editor only: a corner label while playing the demo in the editor, so a stray demo-mode tick can't pass for the full game.</summary>
+    sealed class DemoModeLabel : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Show(){var go=new GameObject("Demo mode label (editor only)");go.hideFlags=HideFlags.DontSave;DontDestroyOnLoad(go);go.AddComponent<DemoModeLabel>();}
+        void OnGUI(){GUI.color=new Color(1,.85f,.2f);GUI.Label(new Rect(8,Screen.height-24,420,22),"DEMO MODE (editor): full-game changes are off");}
+    }
+#endif
 }
