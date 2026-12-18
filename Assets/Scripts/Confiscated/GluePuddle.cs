@@ -17,6 +17,7 @@ namespace Confiscated
         public CaretakerAI StuckStaff {get;private set;}
         public AudioSource StuckAudio {get;private set;}
         readonly Dictionary<CaretakerAI,Vector3> previous=new Dictionary<CaretakerAI,Vector3>();
+        readonly CaretakerAI[] staffPair=new CaretakerAI[2];
         float removeAt;
         void Start()
         {
@@ -33,7 +34,8 @@ namespace Confiscated
             if(run==null)return;
             bool live=game.IsPlaying&&!ComicDialogue.IsActive&&Time.timeScale>0;
             // The caretaker and Mr Reed (once he's hunting): whoever walks into it first is held, then it's gone.
-            foreach(var staff in new[]{run.caretaker,run.secondStaff})
+            staffPair[0]=run.caretaker;staffPair[1]=run.secondStaff;
+            foreach(var staff in staffPair)
             {
                 if(staff==null||!staff.isActiveAndEnabled)continue;
                 Vector3 current=staff.transform.position;

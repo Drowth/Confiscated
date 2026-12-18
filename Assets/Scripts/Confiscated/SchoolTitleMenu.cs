@@ -71,7 +71,7 @@ namespace Confiscated
         void SpawnBackgroundWalker()
         {
             if(backgroundWalkerPrefab==null)return;
-            backgroundWalker=Instantiate(backgroundWalkerPrefab);
+            backgroundWalker=Instantiate(backgroundWalkerPrefab);CharacterShadowLighting.Invalidate();
             backgroundWalker.name="Title background walker (cosmetic)";
             // A pure set-dressing double for the opening shot: strip anything that would make it act like a
             // real gameplay agent (AI, navigation, footstep audio, collision), keep only the walk-cycle visual.

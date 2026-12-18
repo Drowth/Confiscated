@@ -50,7 +50,7 @@ namespace Confiscated
             {
                 var desk=year6.transform.Find(Desks[i]);var chair=year6.transform.Find(Desks[i].Replace("Desk","Chair"));
                 if(desk==null||chair==null||template==null)continue;
-                var kid=Instantiate(template.gameObject,creditsProps.transform);kid.name=SchoolCredits.Testers[i]+" (tester)";kid.SetActive(true);
+                var kid=Instantiate(template.gameObject,creditsProps.transform);kid.name=SchoolCredits.Testers[i]+" (tester)";kid.SetActive(true);CharacterShadowLighting.Invalidate();
                 kid.transform.SetPositionAndRotation(new Vector3(chair.position.x,template.transform.position.y,chair.position.z),template.transform.rotation);
                 kid.transform.localScale=template.transform.lossyScale*(1+(i%2==0?.03f:-.03f));
                 NameCard(desk,SchoolCredits.Testers[i],paper);

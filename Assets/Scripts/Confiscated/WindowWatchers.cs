@@ -104,7 +104,7 @@ namespace Confiscated
                 if(!m.name.StartsWith("M_Exterior_")&&!m.name.Contains(" (outdoor"))continue;
                 r.GetPropertyBlock(block);daylit.Add((r,block.HasColor(BaseColorId)?block.GetColor(BaseColorId):m.GetColor(BaseColorId)));
             }
-            root.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);CharacterShadowLighting.Invalidate();
         }
         void BuildMistMaterials()
         {
