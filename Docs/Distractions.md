@@ -33,18 +33,19 @@ To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pi
 
 | What | File | Until it exists |
 |---|---|---|
-| Ball picture | `Assets/Resources/Art/Items/T_Item_Ball.png` | placeholder drawing (overwrite it, keep the .meta) |
-| Car picture | `Assets/Resources/Art/Items/T_Item_RCCar.png` | placeholder drawing (overwrite it, keep the .meta) |
-| Car view frame | `Assets/Resources/Art/UI/T_UI_CarView.png` | two plain bars |
-| Battery | `Assets/Resources/Art/UI/T_UI_CarBattery.png` (empty on top, full below) | plain bar |
-| Ball model | `Assets/Art/Models/SchoolProps/Pickups/BouncyBall.fbx` | red sphere with a band |
-| Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | boxy buggy made of cubes |
+| Ball picture | `Assets/Resources/Art/Items/T_Item_Ball.png` | in, 19 Dec |
+| Car picture | `Assets/Resources/Art/Items/T_Item_RCCar.png` | in, 19 Dec |
+| Car view frame | `Assets/Resources/Art/UI/T_UI_CarView.png` | in, 19 Dec (two plain bars if missing) |
+| Battery | `Assets/Resources/Art/UI/T_UI_CarBattery.png` (empty on top, full below) | in, 19 Dec (plain bar if missing) |
+| Ball model | `Assets/Art/Models/SchoolProps/Pickups/BouncyBall.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
+| Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
 | Bounce | `Assets/Resources/Audio/BallBounce.mp3` | the stand-in thud |
 | Motor loop | `Assets/Resources/Audio/RCCarMotor.mp3` | a generated buzz |
 
 After adding either FBX, run `Confiscated > Items > Install Distraction Models`. It builds
-`Resources/Distractions/P_Ball` and `P_RCCar` and touches no scene. If the car drives sideways, change `CarYaw` in
-`DistractionModelSetup.cs` and run it again.
+`Resources/Distractions/P_Ball` and `P_RCCar` and touches no scene. It finds the car's nose from its shape (the roll
+bar and aerial are at the back), so the export axes don't matter. Commit what it makes: the two prefabs, the two
+`M_Pickup_*` materials, the extracted textures and the new `.meta` files.
 
 The ball and the car are added to the item catalogue in code (`ItemCatalogue.Merged`), not to the built asset, so the
 demo's codex still counts 15.
