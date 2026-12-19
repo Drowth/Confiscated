@@ -11,6 +11,11 @@ namespace Confiscated
         public float Level {get;private set;}
         /// <summary>A one-off slam of the picture (the library shadow's jumpscare): takes hold at once, then fades on its own.</summary>
         public static float Burst;
+        /// <summary>The RC car's camera is a cheap one: the tape look is held at least this strong while driving (RcCarDriver sets and clears it).
+        /// Picture only: <see cref="Level"/>, which the hunt faces follow, is left to the chase.</summary>
+        public static float CarView;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetCarView(){CarView=0;}
         public float ExitRed {get;private set;}
         public float ExitDistance {get;private set;}=float.PositiveInfinity;
         static readonly int Intensity=Shader.PropertyToID("_VhsIntensity"),Clock=Shader.PropertyToID("_VhsTime"),Red=Shader.PropertyToID("_VhsExitRed");
@@ -49,7 +54,7 @@ namespace Confiscated
             if(Burst>0){Level=Mathf.Max(Level,Burst);Burst=Mathf.MoveTowards(Burst,0,Time.unscaledDeltaTime*2.5f);}
             if(feel==null&&run!=null&&run.period!=null&&run.period.Player!=null)feel=run.period.Player.GetComponent<ChaseCamera>();
             // Honours the player's existing camera-motion setting (F8): reduced halves it, off removes it.
-            Shader.SetGlobalFloat(Intensity,live?Level*(feel!=null?feel.intensity:1):0);
+            Shader.SetGlobalFloat(Intensity,live?Mathf.Max(Level,CarView)*(feel!=null?feel.intensity:1):0);
             Shader.SetGlobalFloat(Red,live?ExitRed*(feel!=null?feel.intensity:1):0);
             Shader.SetGlobalFloat(Clock,Time.unscaledTime);
         }

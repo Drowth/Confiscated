@@ -14,6 +14,7 @@ Neither exists in the demo: the components are only added when `DemoBuild.On` is
 ## RC car: hotbar square 4, left click drives, left click again lets go (see Inventory.md)
 
 - Set down in front of you; the view goes into the car (`RcCarDriver.cs`). WASD or the left stick drives.
+- The car's view wears the chase's VHS tape look for the whole drive (`HuntVhsEffect.CarView`); F8 scales or removes it.
 - The car has its own camera. The player's camera is switched off, not moved, and the ears stay with the body.
 - Staff within 16 m go after it, same pull as the duck, and keep after it wherever it's driven. A boot to it for three
   seconds flattens it; drive out from under him (1.6 m) and he gives chase again. It is quicker than he is.
