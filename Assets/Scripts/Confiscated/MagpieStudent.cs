@@ -38,7 +38,7 @@ namespace Confiscated
         const int Floor=~(1<<3);
         NavMeshAgent agent;SchoolRunController run;PlayerInteractor player;FirstPersonController legs;
         Renderer artwork;Material material,rearMaterial;MaterialPropertyBlock appearance;
-        AudioSource voice,hum;readonly Dictionary<string,AudioClip> clips=new();
+        AudioSource voice,hum,feet;AudioClip[] footfalls;int lastStep,lastFootfall=-1;readonly Dictionary<string,AudioClip> clips=new();
         readonly List<Vector3> goals=new();MagpieNest nest;Vector3 nestStand,toyAt,glueFrom,lastPosition;
         Phase phase=Phase.Away;Loot loot;
         float readyAt,phaseAt,lastSeenAt,roamUntil,admireUntil,stuckUntil,travelled;bool roaming,toldOnce;
@@ -114,6 +114,12 @@ namespace Confiscated
             hum=SchoolAudio.Create(gameObject,SchoolAudio.Channel.Voice,true);hum.loop=true;hum.spatialBlend=1;hum.dopplerLevel=0;
             hum.minDistance=2;hum.maxDistance=22;hum.rolloffMode=AudioRolloffMode.Linear;hum.volume=.7f;
             hum.clip=Resources.Load<AudioClip>("Audio/MagpieRhyme");
+            // Her plimsolls: one footfall for each frame of the run, so she can be followed round a corner by ear.
+            feet=SchoolAudio.Create(gameObject,SchoolAudio.Channel.Effects);feet.loop=false;feet.spatialBlend=1;feet.dopplerLevel=0;
+            feet.minDistance=2;feet.maxDistance=20;feet.rolloffMode=AudioRolloffMode.Linear;
+            var found=new List<AudioClip>();
+            for(int i=1;i<=8;i++){var c=Resources.Load<AudioClip>("Audio/MagpieStep"+i);if(c!=null)found.Add(c);}
+            footfalls=found.ToArray();
             lastPosition=glueFrom=transform.position;
         }
         static Material Sheet(Shader shader,Texture2D texture,string name)
@@ -313,6 +319,13 @@ namespace Confiscated
             if(agent==null||!agent.isOnNavMesh)return;
             agent.isStopped=false;agent.speed=speed;agent.stoppingDistance=stop;agent.SetDestination(to);
         }
+        void Footfall()
+        {
+            if(feet==null||footfalls==null||footfalls.Length==0)return;
+            int pick=Random.Range(0,footfalls.Length);
+            if(pick==lastFootfall&&footfalls.Length>1)pick=(pick+1)%footfalls.Length;
+            lastFootfall=pick;feet.pitch=Random.Range(.94f,1.08f);feet.PlayOneShot(footfalls[pick],.55f);
+        }
         void Face(Vector3 point){Vector3 d=point-transform.position;d.y=0;if(d.sqrMagnitude>.01f)transform.rotation=Quaternion.LookRotation(d);}
         void Animate()
         {
@@ -324,6 +337,7 @@ namespace Confiscated
             Vector3 moved=transform.position-lastPosition;lastPosition=transform.position;moved.y=0;
             if(moved.magnitude>.001f&&moved.magnitude<3)travelled+=moved.magnitude;
             int step=Mathf.FloorToInt(travelled/.55f)&1;
+            if(step!=lastStep){lastStep=step;if(phase==Phase.Approach||phase==Phase.Flee)Footfall();}
             artwork.GetPropertyBlock(appearance);
             appearance.SetVector("_BaseMap_ST",new Vector4(.5f,1,step*.5f,0));
             artwork.SetPropertyBlock(appearance);
@@ -338,9 +352,9 @@ namespace Confiscated
     public sealed class MagpieNest : Interactable
     {
         readonly List<MagpieStudent.Loot> hoard=new();
-        Light glint;GameObject twinkle;
+        Light glint;Transform display;
         public int Count=>hoard.Count;
-        public void Add(MagpieStudent.Loot item){if(item.Any)hoard.Add(item);}
+        public void Add(MagpieStudent.Loot item){if(item.Any){hoard.Add(item);Lay();}}
         public override string GetPrompt(PlayerInteractor p)=>hoard.Count==0?"The Magpie's nest. Nothing of yours in it.":
             hoard.Count==1?"F: take back your "+hoard[0].Name:"F: take your things back";
         public override bool CanInteract(PlayerInteractor p)=>hoard.Count>0&&(GameManager.Instance==null||GameManager.Instance.IsPlaying);
@@ -348,18 +362,63 @@ namespace Confiscated
         {
             if(!CanInteract(p))return;
             foreach(var item in hoard)MagpieStudent.Give(p,item);
-            hoard.Clear();TempAudio.PlayAt(TempAudio.Pickup,transform.position,.6f);
+            hoard.Clear();Lay();TempAudio.PlayAt(TempAudio.Pickup,transform.position,.6f);
             HudController.Instance?.SetStatus("Got it back. Keep it away from her this time.",3);
         }
         void Update()
         {
             bool full=hoard.Count>0;
             if(glint!=null)glint.intensity=full?2.2f+Mathf.Sin(Time.time*5)*.9f:0;
-            if(twinkle!=null)
+            if(display==null)return;
+            display.localPosition=new Vector3(0,.95f+Mathf.Sin(Time.time*2.4f)*.05f,.1f);
+            foreach(Transform slot in display)slot.Rotate(0,Time.deltaTime*70,0);
+        }
+        /// <summary>What she's taken, set out above the nest as the things themselves so he can see what's his from down the corridor.</summary>
+        void Lay()
+        {
+            if(display==null)return;
+            for(int i=display.childCount-1;i>=0;i--){var old=display.GetChild(i);old.SetParent(null);Destroy(old.gameObject);}
+            for(int i=0;i<hoard.Count;i++)
             {
-                if(twinkle.activeSelf!=full)twinkle.SetActive(full);
-                twinkle.transform.localPosition=new Vector3(0,.95f+Mathf.Sin(Time.time*2.4f)*.06f,0);twinkle.transform.Rotate(0,Time.deltaTime*140,0);
+                var slot=new GameObject("Hoarded "+hoard[i].Name).transform;slot.SetParent(display,false);
+                slot.localPosition=new Vector3((i-(hoard.Count-1)*.5f)*.36f,0,0);
+                if(Model(hoard[i],slot))continue;
+                Part(slot,PrimitiveType.Cube,Vector3.zero,new Vector3(.13f,.13f,.13f),new Color(1,.85f,.3f)).transform.localRotation=Quaternion.Euler(45,0,45);
             }
+        }
+        /// <summary>The pickup's own model (or the toy's), copied mesh by mesh so none of its scripts or colliders come with it.</summary>
+        static bool Model(MagpieStudent.Loot item,Transform slot)
+        {
+            const float Longest=.3f;
+            if(item.toy==Items.Ball){Distractions.Visual(slot,false,Longest,true);return true;}
+            GameObject source=null;var run=SchoolRunController.Instance;
+            if(item.belonging>0&&run!=null&&run.pickups!=null)
+            {
+                foreach(var pickup in run.pickups)if(pickup!=null&&pickup.itemId==item.belonging){source=pickup.visual!=null?pickup.visual:pickup.gameObject;break;}
+            }
+            else if(item.toy==Items.Duck){var decoy=FindAnyObjectByType<ClockworkDecoy>();if(decoy!=null)source=decoy.toyPrefab;}
+            if(source==null)return false;
+            var all=source.GetComponentsInChildren<MeshRenderer>(true);var shown=new List<MeshRenderer>();
+            foreach(var r in all)if(r.enabled&&r.GetComponent<MeshFilter>()?.sharedMesh!=null)shown.Add(r);
+            if(shown.Count==0)foreach(var r in all)if(r.GetComponent<MeshFilter>()?.sharedMesh!=null)shown.Add(r);
+            if(shown.Count==0)return false;
+            var holder=new GameObject("Model").transform;holder.SetParent(slot,false);
+            var copies=new List<Renderer>();
+            foreach(var r in shown)
+            {
+                Matrix4x4 m=source.transform.worldToLocalMatrix*r.transform.localToWorldMatrix;
+                var copy=new GameObject(r.name,typeof(MeshFilter),typeof(MeshRenderer));copy.transform.SetParent(holder,false);
+                copy.transform.localPosition=m.GetColumn(3);copy.transform.localRotation=m.rotation;copy.transform.localScale=m.lossyScale;
+                copy.GetComponent<MeshFilter>().sharedMesh=r.GetComponent<MeshFilter>().sharedMesh;
+                var made=copy.GetComponent<MeshRenderer>();made.sharedMaterials=r.sharedMaterials;made.shadowCastingMode=ShadowCastingMode.Off;made.receiveShadows=false;
+                copies.Add(made);
+            }
+            Bounds b=copies[0].bounds;foreach(var c in copies)b.Encapsulate(c.bounds);
+            float size=Mathf.Max(b.size.x,b.size.y,b.size.z);
+            if(size>1e-4f)holder.localScale*=Longest/size;
+            b=copies[0].bounds;foreach(var c in copies)b.Encapsulate(c.bounds);
+            holder.position+=slot.position-b.center;
+            return true;
         }
 
         public static MagpieNest Build(List<Vector3> spots,Vector3 magpieHome,out Vector3 stand)
@@ -404,8 +463,7 @@ namespace Confiscated
             var lamp=new GameObject("Nest glint");lamp.transform.SetParent(root.transform,false);lamp.transform.localPosition=new Vector3(0,.9f,.2f);
             nest.glint=lamp.AddComponent<Light>();nest.glint.type=LightType.Point;nest.glint.color=new Color(1,.82f,.35f);nest.glint.range=6;
             nest.glint.intensity=0;nest.glint.shadows=LightShadows.None;
-            nest.twinkle=Part(root.transform,PrimitiveType.Cube,new Vector3(0,.95f,0),new Vector3(.13f,.13f,.13f),new Color(1,.85f,.3f));
-            nest.twinkle.name="Nest twinkle";nest.twinkle.transform.localRotation=Quaternion.Euler(45,0,45);nest.twinkle.SetActive(false);
+            nest.display=new GameObject("Nest hoard").transform;nest.display.SetParent(root.transform,false);nest.display.localPosition=new Vector3(0,.95f,.1f);
             return nest;
         }
         /// <summary>Until MagpieNest.png is drawn: a cardboard box of shiny odds and ends with a KEEP OUT sign on the wall.</summary>

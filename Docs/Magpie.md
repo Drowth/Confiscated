@@ -13,8 +13,9 @@ A pupil who steals from the player, and the one threat that is chased rather tha
   then a duck, then a sweet. With nothing at all: "You've got nothing good." and she leaves him alone for 30 s.
 - "Finders keepers!" and she runs for her nest at 3.3 m/s. The snatch is a small noise (12 m) staff can hear.
 - Touch her (1.25 m) before she gets there and she hands it back, then sulks for 45 s.
-- If she gets there, or 45 s pass, it goes in the nest. F on the nest takes everything back. The nest glints and
-  twinkles while it holds anything.
+- If she gets there, or 45 s pass, it goes in the nest. F on the nest takes everything back. The nest glints while it holds
+  anything, and each thing in it turns slowly above it as its own 3D model (copied from the pickup; the ball and the
+  duck from their toy models; a gold block only for a sweet or a pickup with no mesh).
 - A stolen belonging comes off the checklist (`SchoolRunController.Snatch`), so the main entrance stays locked and
   the staff pressure drops a step until it's back (`HandBack`). Its CONFISCATED box stays empty.
 - Once all five are held she is gone (she is one of the faces at the windows).
@@ -41,3 +42,5 @@ A pupil who steals from the player, and the one threat that is chased rather tha
 - Voice, optional mono mp3 in `Assets/Resources/Audio/`: `MagpieRhyme` (loop), `MagpieShiny`, `MagpieFindersKeepers`,
   `MagpieLosersWeepers`, `MagpieGiveBack`, `MagpieAww`, `MagpieNothing`, `MagpieToy`, `MagpieStuck`, `MagpieMyEyes`. Without a clip
   the line is a subtitle only.
+- Footsteps: `MagpieStep1`..`MagpieStep5.wav` (up to 8 are picked up), one played each time her run frame flips, only
+  while she is running at the player or away with something. She is silent on her feet while wandering.
