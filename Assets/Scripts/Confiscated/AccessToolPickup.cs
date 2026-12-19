@@ -26,6 +26,6 @@ namespace Confiscated
         public bool Taken=>SchoolRunController.Instance!=null&&(tool==Tool.BoltCutters?SchoolRunController.Instance.HasBoltCutters:SchoolRunController.Instance.HasStoreKey);
         public override string GetPrompt(PlayerInteractor p)=>Taken?null:tool==Tool.BoltCutters?"F: take bolt cutters - opens the dining cage":"F: take store key - southeast store";
         public override bool CanInteract(PlayerInteractor p)=>!Taken&&SchoolRunController.Instance!=null&&SchoolRunController.Instance.RoundStarted;
-        public override void Interact(PlayerInteractor p){if(!CanInteract(p))return;SchoolRunController.Instance.TakeTool(tool);visual.SetActive(false);}
+        public override void Interact(PlayerInteractor p){if(!CanInteract(p))return;SchoolRunController.Instance.TakeTool(tool);visual.SetActive(false);TempAudio.Grab(transform.position);}
     }
 }

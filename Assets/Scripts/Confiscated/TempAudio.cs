@@ -102,6 +102,28 @@ namespace Confiscated
             return clip;
         }
 
+        static AudioClip[] grabs;static int lastGrab=-1;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetGrabs(){grabs=null;lastGrab=-1;}
+        /// <summary>A tool or a toy going into a pocket (Resources/Audio/ItemGrab1..4, never the same one twice running). Full game only.</summary>
+        public static void Grab(Vector3 position)
+        {
+            if(DemoBuild.On)return;
+            if(grabs==null)
+            {
+                var found=new System.Collections.Generic.List<AudioClip>();
+                for(int i=1;i<=4;i++){var c=Resources.Load<AudioClip>("Audio/ItemGrab"+i);if(c!=null)found.Add(c);}
+                grabs=found.ToArray();
+            }
+            if(grabs.Length==0)return;
+            int pick=Random.Range(0,grabs.Length);if(pick==lastGrab&&grabs.Length>1)pick=(pick+1)%grabs.Length;
+            lastGrab=pick;
+            // In the hand, so not placed in the room: a quiet 3D one-shot is lost under the corridor ambience.
+            var emitter=new GameObject("Pickup sound");emitter.transform.position=position;
+            var source=SchoolAudio.Create(emitter);source.clip=grabs[pick];source.spatialBlend=0;source.volume=.8f;source.Play();
+            Object.Destroy(emitter,grabs[pick].length+.1f);
+        }
+
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {
             if(clip==null)return;
