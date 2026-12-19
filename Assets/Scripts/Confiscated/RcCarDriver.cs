@@ -28,7 +28,7 @@ namespace Confiscated
         public float Battery {get;private set;}
         public GameObject Car {get;private set;}
         PlayerInteractor player;FirstPersonController movement;
-        Camera carCamera;AudioSource motor,starter;
+        Camera carCamera;AudioSource motor,starter;bool recorded;
         float speed,nextLure,lastBump;bool announced;
         GameObject hud;RectTransform fill;Image fillImage;Text label,warning;bool artFill;
 
@@ -98,10 +98,16 @@ namespace Confiscated
             // Everything that asks for Camera.main (the cutouts, the library dark, the shadow lights) follows the car.
             seat.tag="MainCamera";view.enabled=false;carCamera.enabled=true;
             // Heard in the hand, not in the room: the ears stay with the body, which is the point.
-            motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;motor.volume=.3f;motor.Play();
-            // The motor spinning up as he thumbs the stick; the loop carries on underneath it.
-            var start=Resources.Load<AudioClip>("Audio/RCCarStart");
-            if(start!=null){starter=SchoolAudio.Create(Car);starter.clip=start;starter.loop=false;starter.spatialBlend=0;starter.volume=.6f;starter.Play();}
+            motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;
+            // The recorded engine: the spin-up plays once, and the steady middle of the same take loops from the sample it ends on.
+            var start=Resources.Load<AudioClip>("Audio/RCCarStart");recorded=Resources.Load<AudioClip>("Audio/RCCarMotor")!=null;
+            motor.volume=recorded?.7f:.3f;
+            if(start!=null&&recorded)
+            {
+                starter=SchoolAudio.Create(Car);starter.clip=start;starter.loop=false;starter.spatialBlend=0;starter.volume=.7f;
+                double now=AudioSettings.dspTime+.05;starter.PlayScheduled(now);motor.PlayScheduled(now+(double)start.samples/start.frequency);
+            }
+            else motor.Play();
 
             HuntVhsEffect.CarView=TapeLook;
             Charges--;Driving=true;begunFrame=Time.frameCount;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
@@ -169,7 +175,7 @@ namespace Confiscated
                 if(NavMesh.SamplePosition(to,out var ground,.4f,NavMesh.AllAreas))to=ground.position;else to=from;
                 car.position=to;
             }
-            if(motor!=null)motor.pitch=.75f+.9f*Mathf.Abs(speed)/TopSpeed;
+            if(motor!=null)motor.pitch=recorded?.92f+.28f*Mathf.Abs(speed)/TopSpeed:.75f+.9f*Mathf.Abs(speed)/TopSpeed;
         }
 
         void Call()
