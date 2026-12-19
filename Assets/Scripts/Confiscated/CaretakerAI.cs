@@ -94,8 +94,8 @@ namespace Confiscated
             agent.updateRotation = false; // we rotate the root ourselves so facing can be held while dwelling
         }
 
-        void OnEnable() { NoiseEvents.OnNoise += OnNoise; ClockworkDecoy.Rattling += HearToy; }
-        void OnDisable() { NoiseEvents.OnNoise -= OnNoise; ClockworkDecoy.Rattling -= HearToy; CanCurrentlySeePlayer=false; }
+        void OnEnable() { NoiseEvents.OnNoise += OnNoise; ClockworkDecoy.Rattling += HearToy; ClockworkDecoy.Luring += HearLure; }
+        void OnDisable() { NoiseEvents.OnNoise -= OnNoise; ClockworkDecoy.Rattling -= HearToy; ClockworkDecoy.Luring -= HearLure; CanCurrentlySeePlayer=false; }
 
         void Start()
         {
@@ -411,7 +411,11 @@ namespace Confiscated
         // ignoring the player until it is destroyed (ToySmashSeconds), then looks about and gets back to his routine.
         public const float ToyHearingRange=38,ToySmashSeconds=3;
         GameObject toyTarget;bool toyHunt,smashing;float smashEnds,nextStomp;
+        // A thrown ball or the RC car moves: he keeps after it, and a stamp only lands while it's still underfoot.
+        bool toyMoves;Vector3 toyGoal;float nextToyPath;
         public bool HuntingToy=>toyHunt;
+        /// <summary>What he's gone after, while he's after it.</summary>
+        public GameObject ToyTarget=>toyHunt?toyTarget:null;
         public bool SmashingToy=>toyHunt&&smashing;
         public int ToysSmashed {get;private set;}
         public void HearToy(GameObject toy,Vector3 at)
@@ -420,16 +424,29 @@ namespace Confiscated
             if(toyHunt||toy==null||IsGlued||state==State.Frozen||player==null)return;
             if(GameManager.Instance!=null&&!GameManager.Instance.IsPlaying)return;
             if(Vector3.Distance(transform.position,at)>ToyHearingRange)return;
-            toyHunt=true;smashing=false;toyTarget=toy;dwelling=false;chatting=false;
+            toyHunt=true;smashing=false;toyTarget=toy;dwelling=false;chatting=false;toyMoves=false;toyGoal=at;
             state=State.Investigate;arrivedAtPoi=false;pointOfInterest=at;
             Say(heardTake++ % 2 == 0 ? "CaretakerWhosThere" : "CaretakerHeardThat");
             GoTo(at,chaseSpeed);
+        }
+        /// <summary>The ball and the RC car (ClockworkDecoy.Lure): the duck's pull, heard only within <paramref name="range"/>, on a lure that moves.</summary>
+        public void HearLure(GameObject toy,Vector3 at,float range)
+        {
+            if(toy==null||toyHunt||Vector3.Distance(transform.position,at)>range)return;
+            HearToy(toy,at);
+            if(toyHunt&&toyTarget==toy)toyMoves=true;
         }
         void TickToy()
         {
             // It wound down on its own before he got there.
             if(toyTarget==null){EndToy();return;}
             Vector3 at=toyTarget.transform.position,gap=at-transform.position;gap.y=0;
+            if(toyMoves&&Time.time>=nextToyPath&&(at-toyGoal).sqrMagnitude>.2f)
+            {
+                // Driven or rolled out from under his boot: after it again.
+                if(smashing&&gap.magnitude>1.6f)smashing=false;
+                if(!smashing){toyGoal=at;nextToyPath=Time.time+.2f;GoTo(at,chaseSpeed);}
+            }
             if(!smashing)
             {
                 if(gap.magnitude>1.1f&&!Arrived())return;
@@ -452,7 +469,7 @@ namespace Confiscated
         {
             if(OpeningRouteActive)return;
             // The toy is handled by HearToy (it needs the toy itself, to destroy it).
-            if (source == "clockwork toy") return;
+            if (source == "clockwork toy" || source == ClockworkDecoy.LureSource) return;
             if (IsGlued || state == State.Chase || state == State.Frozen || Time.time < ignorePlayerUntil) return;
             if (Vector3.Distance(transform.position, pos) > radius) return;
             state = State.Investigate;

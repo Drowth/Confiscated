@@ -130,6 +130,7 @@ namespace Confiscated
         public void Caught(CaretakerAI captor = null)
         {
             if (Current != State.Playing) return;
+            RcCarDriver.Abort();
             lockerUI?.Close();
             if (captor != null && (captor == caretaker || captor == SchoolRunController.Instance?.caretaker))
             {

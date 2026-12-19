@@ -6,13 +6,13 @@ namespace Confiscated
     /// <summary>Each successfully used control gets a short grace period, then fades. Unused controls remain readable.</summary>
     public sealed class ContextualControlHints : MonoBehaviour
     {
-        public enum Action { Interact, Lean, Toy, Run, LookBack, Torch, Bag, Glue }
-        static readonly bool[] learned=new bool[8];
+        public enum Action { Interact, Lean, Toy, Run, LookBack, Torch, Bag, Glue, Ball, Car }
+        static readonly bool[] learned=new bool[10];
         const string AlwaysKey="Confiscated.AlwaysShowHints";
         public static bool AlwaysShow {get=>PlayerPrefs.GetInt(AlwaysKey,0)!=0;set=>PlayerPrefs.SetInt(AlwaysKey,value?1:0);}
-        readonly CanvasGroup[] hints=new CanvasGroup[8];
-        readonly float[] shown=new float[8];
-        readonly float[] sinceLearned=new float[8];
+        readonly CanvasGroup[] hints=new CanvasGroup[10];
+        readonly float[] shown=new float[10];
+        readonly float[] sinceLearned=new float[10];
         public static void Used(Action action)=>learned[(int)action]=true;
         public static bool Learned(Action action)=>learned[(int)action];
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -20,9 +20,10 @@ namespace Confiscated
         public void Build()
         {
             var layout=gameObject.AddComponent<HorizontalLayoutGroup>();layout.spacing=14;layout.childControlWidth=layout.childControlHeight=true;layout.childForceExpandWidth=layout.childForceExpandHeight=false;
-            string[] keys={"F LMB","Q E","1 RMB","SHIFT","SPACE","T","TAB","2 G"};
-            string[] labels={"interact","lean","toy","run","look back","torch","bag","glue"};
-            for(int i=0;i<8;i++)
+            string[] keys={"F LMB","Q E","1 RMB","SHIFT","SPACE","T","TAB","2 G","3","4"};
+            string[] labels={"interact","lean","toy","run","look back","torch","bag","glue","ball","RC car"};
+            // The ball and the RC car are full game only: the demo's strip stops at the glue.
+            for(int i=0;i<(DemoBuild.On?8:10);i++)
             {
                 var row=KeyCapHints.Row(transform,30,18,new Color(.93f,.91f,.78f),(keys[i],labels[i]));
                 row.name="Hint "+(Action)i;hints[i]=row.gameObject.AddComponent<CanvasGroup>();hints[i].blocksRaycasts=false;
@@ -41,6 +42,8 @@ namespace Confiscated
                 {
                     if(i==(int)Action.Toy)available=(player.GetComponent<ClockworkDecoy>()?.Charges??0)>0;
                     if(i==(int)Action.Glue)available=(player.GetComponent<GlueDeployer>()?.Charges??0)>0;
+                    if(i==(int)Action.Ball)available=(player.GetComponent<BallThrower>()?.Charges??0)>0;
+                    if(i==(int)Action.Car)available=(player.GetComponent<RcCarDriver>()?.Charges??0)>0;
                     if(i==(int)Action.Torch)available=player.GetComponent<PlayerTorch>()?.HasTorch??false;
                 }
                 if(available){shown[i]+=Time.deltaTime;if(learned[i])sinceLearned[i]+=Time.deltaTime;}

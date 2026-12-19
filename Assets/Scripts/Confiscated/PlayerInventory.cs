@@ -24,7 +24,9 @@ namespace Confiscated
         /// <summary>Puts whatever is in the hand into the first empty satchel square. False if the hand is empty or the satchel is full.</summary>
         public bool Unequip(){if(Equipped==null)return false;int empty=Array.FindIndex(satchel,e=>e==null);return empty>=0&&Move(InventoryContainer.Use,0,InventoryContainer.Satchel,empty,out _);}
         public bool HasCarried(InventoryItemKind kind)=>Contains(InventoryContainer.Satchel,kind)||Contains(InventoryContainer.Use,kind);
-        void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();}
+        void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();
+            // Full game only: the bouncy ball and the RC car (Docs/Distractions.md).
+            if(!DemoBuild.On){if(GetComponent<BallThrower>()==null)gameObject.AddComponent<BallThrower>();if(GetComponent<RcCarDriver>()==null)gameObject.AddComponent<RcCarDriver>();}}
         public event Action Changed;
         PlayerInteractor Player=>GetComponent<PlayerInteractor>();
         public bool PhoneStored=>Contains(InventoryContainer.Locker,InventoryItemKind.Phone);

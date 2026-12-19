@@ -14,7 +14,7 @@ namespace Confiscated
     {
         const float ItemSeconds=6,CapHeight=52;const int FontSize=34,LookBackLessons=2;
         static readonly Color Chalk=new(.93f,.91f,.78f);
-        static readonly bool[] introduced=new bool[3];
+        static readonly bool[] introduced=new bool[5];
         static int lookBackChases;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset(){System.Array.Clear(introduced,0,introduced.Length);lookBackChases=0;torchLit=false;}
@@ -22,7 +22,7 @@ namespace Confiscated
         sealed class Callout{public string keys,text;public ContextualControlHints.Action action;public float left=ItemSeconds;}
         readonly Queue<Callout> queue=new();
         Callout current;string shownKeys,shownText;
-        PlayerInteractor player;PlayerTorch torch;ClockworkDecoy decoy;GlueDeployer glue;
+        PlayerInteractor player;PlayerTorch torch;ClockworkDecoy decoy;GlueDeployer glue;BallThrower ball;RcCarDriver car;
         RectTransform plate;CanvasGroup group;
         bool chased,lookedThisChase;float fade;
         static bool torchLit;
@@ -37,9 +37,13 @@ namespace Confiscated
             if(torch==null)torch=GetComponent<PlayerTorch>();
             if(decoy==null)decoy=GetComponent<ClockworkDecoy>();
             if(glue==null)glue=GetComponent<GlueDeployer>();
+            if(ball==null)ball=GetComponent<BallThrower>();
+            if(car==null)car=GetComponent<RcCarDriver>();
             Introduce(0,torch!=null&&torch.HasTorch,"T","switch your torch on and off. Hold it to put the torch away",ContextualControlHints.Action.Torch);
             Introduce(1,decoy!=null&&decoy.Charges>0,"1 RMB","drop the wind-up duck. Its quacking draws the caretaker away",ContextualControlHints.Action.Toy);
             Introduce(2,glue!=null&&glue.Charges>0,"2 G","glue the corridor behind you",ContextualControlHints.Action.Glue);
+            Introduce(3,ball!=null&&ball.Charges>0,"3","throw the ball. He'll chase it wherever it bounces",ContextualControlHints.Action.Ball);
+            Introduce(4,car!=null&&car.Charges>0,"4","drive the RC car. He'll follow it, but you're left standing there",ContextualControlHints.Action.Car);
 
             // Look back: every chase until the player has used it in two of them.
             var run=SchoolRunController.Instance;

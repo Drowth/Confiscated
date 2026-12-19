@@ -28,7 +28,7 @@ namespace Confiscated
         RectTransform pocketsPage,codexPage;
         readonly List<(ItemCell cell,string id)> belongingCells=new(),pocketCells=new(),codexCells=new();
         Text pocketsEmpty,codexButton,codexCount;
-        static readonly string[] PocketItems={Items.Duck,Items.Glue,Items.Sweets,Items.BoltCutters,Items.StoreKey};
+        static readonly string[] PocketItems={Items.Duck,Items.Glue,Items.Ball,Items.RcCar,Items.Sweets,Items.BoltCutters,Items.StoreKey};
         RectTransform remoteCover,usePanel;
         Canvas hudCanvas;
         bool hudWasEnabled;
@@ -186,7 +186,8 @@ namespace Confiscated
                 int amount=Amount(id);bool have=amount>0;cell.gameObject.SetActive(have);
                 if(!have)continue;
                 cell.Set(ItemCatalogue.Get(id),true,amount);
-                ((RectTransform)cell.transform).anchoredPosition=new Vector2(-280+shown*140,-10);shown++;
+                // Five to a row; the ball and the RC car (full game) can make a sixth and seventh.
+                ((RectTransform)cell.transform).anchoredPosition=new Vector2(-280+shown%5*140,-10-shown/5*128);shown++;
             }
             pocketsEmpty.gameObject.SetActive(shown==0);
             int known=ItemCodex.KnownCount,total=ItemCatalogue.All.Count;
@@ -200,6 +201,8 @@ namespace Confiscated
             {
                 Items.Duck=>player.GetComponent<ClockworkDecoy>()?.Charges??0,
                 Items.Glue=>player.GetComponent<GlueDeployer>()?.Charges??0,
+                Items.Ball=>player.GetComponent<BallThrower>()?.Charges??0,
+                Items.RcCar=>player.GetComponent<RcCarDriver>()?.Charges??0,
                 Items.Sweets=>player.GetComponent<Sweets>()?.Count??0,
                 Items.BoltCutters=>run!=null&&run.HasBoltCutters?1:0,
                 Items.StoreKey=>run!=null&&run.HasStoreKey?1:0,
@@ -237,7 +240,9 @@ namespace Confiscated
             for(int i=0;i<all.Count;i++)
             {
                 string id=all[i].id;
-                var cell=Cell(codexPage,new Vector2(-280+(i%5)*140,195-(i/5)*155),104,true);
+                // Three rows above the BACK button: five across, or six once the full game's extra items are in.
+                int across=all.Count>15?6:5;float pitch=across==6?116:140;
+                var cell=Cell(codexPage,new Vector2(-(across-1)*pitch/2+(i%across)*pitch,195-(i/across)*155),104,true);
                 cell.tip=()=>{var item=ItemCatalogue.Get(id);if(item==null)return null;
                     return ItemCodex.Known(id)?(item.name,item.blurb,item.use):("???","Not found yet.",null);};
                 codexCells.Add((cell,id));

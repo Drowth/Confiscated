@@ -108,6 +108,8 @@ namespace Confiscated
         void Begin()
         {
             player=FindFirstObjectByType<PlayerInteractor>();if(player==null){queue.Clear();return;}
+            // Driving the RC car: back to your own eyes before the camera and the controls are saved below.
+            RcCarDriver.Abort();
             movement=player.GetComponent<FirstPersonController>();view=player.ViewCamera;
             // Up off the floor before the camera pose is saved below (a slip then a pass check left players lying down for good).
             if(movement!=null)movement.EndFall();
