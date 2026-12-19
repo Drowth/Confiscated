@@ -44,7 +44,7 @@ To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pi
 | Battery | `Assets/Resources/Art/UI/T_UI_CarBattery.png` (empty on top, full below) | in, 19 Dec (plain bar if missing) |
 | Ball model | `Assets/Art/Models/SchoolProps/Pickups/BouncyBall.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
 | Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
-| Bounce | `Assets/Resources/Audio/BallBounce.mp3` | the stand-in thud |
+| Bounce | `Assets/Resources/Audio/BallBounce1.wav`, `2`, `3` (recorded; one is picked per bounce, never the same twice running) | the stand-in thud |
 | Motor loop | `Assets/Resources/Audio/RCCarMotor.mp3` | a generated buzz |
 
 After adding either FBX, run `Confiscated > Items > Install Distraction Models`. It builds
