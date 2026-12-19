@@ -20,6 +20,10 @@ namespace Confiscated
         System.Comparison<Light> byScore;
         readonly HashSet<Light> wanted=new();
         float next;
+        /// <summary>True while a budget is running: it then owns the fixtures' shadows and CharacterShadowLighting stands down.</summary>
+        public static bool Running{get;private set;}
+        void OnEnable()=>Running=true;
+        void OnDisable()=>Running=false;
 
         void Start()
         {
