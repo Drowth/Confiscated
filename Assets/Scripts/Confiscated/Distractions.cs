@@ -16,9 +16,9 @@ namespace Confiscated
         public const float BallSize=.18f,CarLength=.42f;
         static readonly Color Red=new(.72f,.2f,.16f),Mustard=new(.86f,.68f,.2f),Green=new(.16f,.36f,.27f),Black=new(.09f,.09f,.1f);
         static readonly Dictionary<Color,Material> flats=new();
-        static PhysicsMaterial rubber;static AudioClip motor;
+        static PhysicsMaterial rubber;static AudioClip motor;static List<AudioClip> bounces;static int lastBounce=-1;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset(){flats.Clear();rubber=null;motor=null;}
+        static void Reset(){flats.Clear();rubber=null;motor=null;bounces=null;lastBounce=-1;}
 
         /// <summary>A hotbar and codex picture from Resources/Art/Items. Null if the file isn't there.</summary>
         public static Sprite Icon(string name)
@@ -110,11 +110,24 @@ namespace Confiscated
 
         // ------------------------------------------------------------------ sounds
 
-        /// <summary>Resources/Audio/BallBounce if it has been recorded, otherwise the stand-in thud.</summary>
+        /// <summary>One of the recorded bounces (Resources/Audio/BallBounce1, 2, 3...; a lone BallBounce also counts), never the
+        /// same one twice running; with none recorded, the stand-in thud.</summary>
         public static void Bounce(Vector3 at,float loudness)
         {
-            var clip=Resources.Load<AudioClip>("Audio/BallBounce");
-            TempAudio.PlayAt(clip!=null?clip:TempAudio.Thud,at,.35f+.65f*Mathf.Clamp01(loudness));
+            if(bounces==null)
+            {
+                bounces=new List<AudioClip>();
+                var single=Resources.Load<AudioClip>("Audio/BallBounce");if(single!=null)bounces.Add(single);
+                for(int i=1;i<=8;i++){var take=Resources.Load<AudioClip>("Audio/BallBounce"+i);if(take!=null)bounces.Add(take);}
+            }
+            AudioClip clip=TempAudio.Thud;
+            if(bounces.Count>0)
+            {
+                int pick=Random.Range(0,bounces.Count);
+                if(pick==lastBounce&&bounces.Count>1)pick=(pick+1)%bounces.Count;
+                lastBounce=pick;clip=bounces[pick];
+            }
+            TempAudio.PlayAt(clip,at,.35f+.65f*Mathf.Clamp01(loudness));
         }
         /// <summary>Resources/Audio/RCCarMotor (a loop) if it has been recorded, otherwise a half-second buzz that loops cleanly.</summary>
         public static AudioClip Motor
