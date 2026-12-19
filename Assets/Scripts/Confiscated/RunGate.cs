@@ -51,7 +51,8 @@ namespace Confiscated
             if (obstacle != null&&kind!=Kind.Chain) { obstacle.localPosition = clearedLocalPosition; obstacle.localRotation = Quaternion.Euler(clearedLocalEuler); }
             if(kind==Kind.Chain)
             {
-                var sound=SchoolAudio.Create(gameObject);sound.clip=Resources.Load<AudioClip>("Audio/CageChainCut");
+                var sound=SchoolAudio.Create(gameObject);sound.clip=DemoBuild.On?null:Resources.Load<AudioClip>("Audio/BoltCutter");
+                if(sound.clip==null)sound.clip=Resources.Load<AudioClip>("Audio/CageChainCut");
                 sound.spatialBlend=1;sound.minDistance=2;sound.maxDistance=30;sound.dopplerLevel=0;sound.volume=1;
                 if(sound.clip!=null){sound.Play();Destroy(sound,sound.clip.length+.1f);}else Destroy(sound);
             }

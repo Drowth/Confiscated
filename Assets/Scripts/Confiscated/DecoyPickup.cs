@@ -12,6 +12,7 @@ namespace Confiscated
         {
             if (!CanInteract(p)) return;
             taken = true; p.GetComponent<ClockworkDecoy>().Collect(); if (visual != null) visual.SetActive(false);
+            TempAudio.Grab(transform.position);
         }
     }
 }

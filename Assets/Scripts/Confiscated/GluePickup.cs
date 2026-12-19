@@ -12,7 +12,7 @@ namespace Confiscated
         public override void Interact(PlayerInteractor p)
         {
             if(!CanInteract(p)||!p.GetComponent<GlueDeployer>().Collect())return;
-            Taken=true;if(visual!=null)visual.SetActive(false);
+            Taken=true;if(visual!=null)visual.SetActive(false);TempAudio.Grab(transform.position);
             foreach(var collider in GetComponents<Collider>())collider.enabled=false;
         }
     }

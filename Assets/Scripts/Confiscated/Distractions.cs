@@ -232,7 +232,7 @@ namespace Confiscated
         {
             if(!CanInteract(p))return;
             if(car?!p.GetComponent<RcCarDriver>().Collect():!p.GetComponent<BallThrower>().Collect())return;
-            Taken=true;if(visual!=null)visual.SetActive(false);
+            Taken=true;if(visual!=null)visual.SetActive(false);TempAudio.Grab(transform.position);
             foreach(var collider in GetComponents<Collider>())collider.enabled=false;
         }
     }
