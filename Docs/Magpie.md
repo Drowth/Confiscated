@@ -36,8 +36,7 @@ A pupil who steals from the player, and the one threat that is chased rather tha
   place, put an empty object named `Magpie nest spot` in the scene with its forward (blue arrow) pointing out from
   the wall.
 - Art, all in `Assets/Resources/Art/`: `MagpieWalk.png` and `MagpieRearWalk.png` (two walk cells side by side, same
-  layout as `CopycatWalk.png`; placeholders are in the repo), `MagpieNest.png` (optional; a cardboard box stand-in
-  with a KEEP OUT sign is built until it exists).
+  layout as `CopycatWalk.png`), `MagpieNest.png` (without it a cardboard box stand-in with a KEEP OUT sign is built).
 - Voice, optional mono mp3 in `Assets/Resources/Audio/`: `MagpieRhyme` (loop), `MagpieShiny`, `MagpieFindersKeepers`,
   `MagpieLosersWeepers`, `MagpieGiveBack`, `MagpieAww`, `MagpieNothing`, `MagpieToy`, `MagpieStuck`. Without a clip
   the line is a subtitle only.
