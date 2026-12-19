@@ -45,6 +45,31 @@ namespace Confiscated
             BuildCaretakerSeenIndicator();
             SetPrompt(null);
             SetHoldProgress(-1f);
+            if(!DemoBuild.On)PlaceStatusClear();
+        }
+
+        // Full game: spoken lines get their own strip, bottom centre, above the stamina / torch bars and the hotbar, so no
+        // line can run under them. They wrap inside StatusWidth (less on narrow screens), grow upwards and sit on a dark backing.
+        const float StatusBottom=196,StatusWidth=1100,StatusMargin=60;
+        Image statusBack;RectTransform hudCanvas;
+        void PlaceStatusClear()
+        {
+            if(statusText==null)return;
+            var rect=statusText.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);rect.anchoredPosition=new Vector2(0,StatusBottom);rect.sizeDelta=new Vector2(StatusWidth,60);
+            statusText.alignment=TextAnchor.LowerCenter;statusText.horizontalOverflow=HorizontalWrapMode.Wrap;statusText.verticalOverflow=VerticalWrapMode.Overflow;
+            var canvas=statusText.canvas;hudCanvas=canvas!=null?(RectTransform)canvas.rootCanvas.transform:null;
+            var go=new GameObject("Status backing",typeof(RectTransform),typeof(Image));go.transform.SetParent(rect.parent,false);go.transform.SetSiblingIndex(rect.GetSiblingIndex());
+            statusBack=go.GetComponent<Image>();statusBack.color=new Color(.03f,.04f,.05f,.62f);statusBack.raycastTarget=false;statusBack.enabled=false;
+            var back=statusBack.rectTransform;back.anchorMin=back.anchorMax=back.pivot=new Vector2(.5f,0);back.anchoredPosition=new Vector2(0,StatusBottom-10);
+        }
+        void LateUpdate()
+        {
+            if(statusBack==null||statusText==null)return;
+            var rect=statusText.rectTransform;
+            if(hudCanvas!=null){float width=Mathf.Min(StatusWidth,hudCanvas.rect.width-StatusMargin*2);if(!Mathf.Approximately(rect.sizeDelta.x,width))rect.sizeDelta=new Vector2(width,60);}
+            bool shown=statusText.isActiveAndEnabled&&statusText.text.Length>0;
+            if(statusBack.enabled!=shown)statusBack.enabled=shown;
+            if(shown)statusBack.rectTransform.sizeDelta=new Vector2(Mathf.Min(statusText.preferredWidth,rect.sizeDelta.x)+48,statusText.preferredHeight+20);
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }

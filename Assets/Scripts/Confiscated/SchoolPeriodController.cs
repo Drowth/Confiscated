@@ -32,9 +32,9 @@ namespace Confiscated
         {
             movement=Player.GetComponent<FirstPersonController>();inventory=Player.GetComponent<PlayerInventory>();ringer=Player.GetComponent<PhoneRinger>();
             standingHeight=Player.ViewCamera.transform.localPosition.y;
-            // Keep spoken lines below the scene, clear of the objective at the top left.
+            // Keep spoken lines below the scene, clear of the objective at the top left. The full game places them itself (HudController.PlaceStatusClear).
             var status=HudController.Instance?.statusText;
-            if(status!=null){var rect=status.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);rect.anchoredPosition=new Vector2(0,15);rect.sizeDelta=new Vector2(1400,105);status.alignment=UnityEngine.TextAnchor.MiddleCenter;}
+            if(DemoBuild.On&&status!=null){var rect=status.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);rect.anchoredPosition=new Vector2(0,15);rect.sizeDelta=new Vector2(1400,105);status.alignment=UnityEngine.TextAnchor.MiddleCenter;}
             phonePickup.enabled=false;phonePickup.phoneVisual.SetActive(false);phoneProp.SetActive(true);
             caretaker.Freeze();Current=Phase.PhoneRinging;Sit();
             FaceBlackboard();
