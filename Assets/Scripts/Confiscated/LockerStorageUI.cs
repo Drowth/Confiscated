@@ -65,7 +65,8 @@ namespace Confiscated
             ConfigureMode();
             Inspect(null);
             Inventory.Changed+=Refresh;Refresh();
-            Feedback(locker!=null&&SchoolGameMode.Dark&&Inventory.Contains(InventoryContainer.Locker,InventoryItemKind.Torch)?"TORCH: move it from your locker to your satchel. Press T to switch it on / off.":"");
+            if(DemoBuild.On)Feedback(locker!=null&&SchoolGameMode.Dark&&Inventory.Contains(InventoryContainer.Locker,InventoryItemKind.Torch)?"TORCH: move it from your locker to your satchel. Press T to switch it on / off.":"");
+            else Feedback(locker==null?"":SchoolGameMode.Dark&&Inventory.Contains(InventoryContainer.Locker,InventoryItemKind.Torch)?"TORCH: Shift-click it into your satchel. Then pick it with 5 or the mouse wheel and left click to switch it on.":MoveHelp);
             HudController.Instance?.SetPrompt(null);HudController.Instance?.SetHoldProgress(-1);
         }
         public void Close()
@@ -142,10 +143,19 @@ namespace Confiscated
             if(!IsDragging)return;
             CancelSource();endedDragFrame=Time.frameCount;Refresh();Feedback("");
         }
+        const string MoveHelp="Drag an item to move it, or Shift-click to send it straight across.";
+        static bool ShiftHeld=>Keyboard.current!=null&&(Keyboard.current.leftShiftKey.isPressed||Keyboard.current.rightShiftKey.isPressed);
         public void Click(InventorySlotView view)
         {
             if(!IsOpen||IsDragging||Time.frameCount==endedDragFrame)return;
             if(!HasLockerAccess){Inspect(view.Entry);return;}
+            // Full game: Shift-click sends it to the first empty square on the other side.
+            if(!DemoBuild.On&&ShiftHeld)
+            {
+                CancelSource();
+                if(view.Entry!=null){Inventory.QuickMove(view.container,view.index,out string moved);Refresh();Feedback(moved);}
+                return;
+            }
             if(Source!=null){DropOn(view);return;}
             if(view.Entry==null){Feedback("");return;}
             Source=view;sourceEntry=view.Entry;ghost.sprite=sourceEntry.definition.icon;ghost.gameObject.SetActive(true);ghostRect.SetAsLastSibling();
@@ -323,7 +333,7 @@ namespace Confiscated
             handHint=Rect("Torch note",sheet,new Vector2(598-768,512-790),size);handHint.localRotation=Quaternion.Euler(0,0,2);
             var paper=handHint.gameObject.AddComponent<Image>();paper.sprite=slotPaper;paper.raycastTarget=false;
             var edge=Rect("Drawn edges",handHint,Vector2.zero,size).gameObject.AddComponent<SketchBorder>();edge.color=Ink;edge.raycastTarget=false;
-            var text=AddText(Rect("Words",handHint,Vector2.zero,size-new Vector2(22,14)),"The torch only shines from your hand.\nPress T to take it out.",18,Ink);text.fontStyle=FontStyle.Normal;
+            var text=AddText(Rect("Words",handHint,Vector2.zero,size-new Vector2(22,14)),"The torch works from your satchel.\nPick it with 5 or the mouse wheel.",18,Ink);text.fontStyle=FontStyle.Normal;
         }
         void Slot(InventoryContainer container,int index,Vector2 pixel,float size)
         {

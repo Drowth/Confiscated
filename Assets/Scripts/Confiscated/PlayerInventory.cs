@@ -26,7 +26,9 @@ namespace Confiscated
         public bool HasCarried(InventoryItemKind kind)=>Contains(InventoryContainer.Satchel,kind)||Contains(InventoryContainer.Use,kind);
         void Awake(){if(GetComponent<EquippedItemView>()==null)gameObject.AddComponent<EquippedItemView>();if(GetComponent<QuickAccessBar>()==null)gameObject.AddComponent<QuickAccessBar>();if(!DemoBuild.On&&GetComponent<ControlCallouts>()==null)gameObject.AddComponent<ControlCallouts>();
             // Full game only: the bouncy ball and the RC car (Docs/Distractions.md).
-            if(!DemoBuild.On){if(GetComponent<BallThrower>()==null)gameObject.AddComponent<BallThrower>();if(GetComponent<RcCarDriver>()==null)gameObject.AddComponent<RcCarDriver>();}}
+            if(!DemoBuild.On){if(GetComponent<BallThrower>()==null)gameObject.AddComponent<BallThrower>();if(GetComponent<RcCarDriver>()==null)gameObject.AddComponent<RcCarDriver>();
+                // Full game only: one hotbar selection and one use button for all of them.
+                if(GetComponent<ItemHotbar>()==null)gameObject.AddComponent<ItemHotbar>();}}
         public event Action Changed;
         PlayerInteractor Player=>GetComponent<PlayerInteractor>();
         public bool PhoneStored=>Contains(InventoryContainer.Locker,InventoryItemKind.Phone);
@@ -36,6 +38,18 @@ namespace Confiscated
         public bool Contains(InventoryContainer c,InventoryItemKind kind)=>Slots(c).Any(e=>e!=null&&e.definition.kind==kind);
         public int Find(InventoryContainer c,InventoryItemKind kind)=>Array.FindIndex(Slots(c),e=>e!=null&&e.definition.kind==kind);
         public bool HasRoom=>Array.Exists(satchel,e=>e==null);
+        /// <summary>The definition of a carried item (satchel or hand), or null.</summary>
+        public InventoryItemDefinition Carried(InventoryItemKind kind)=>satchel.Concat(use).FirstOrDefault(e=>e!=null&&e.definition.kind==kind)?.definition;
+        /// <summary>Shift-click: the item crosses to the first empty square on the other side (satchel to locker, locker or hand to satchel).</summary>
+        public bool QuickMove(InventoryContainer from,int source,out string message)
+        {
+            message="";
+            if(Get(from,source)==null)return false;
+            var to=from==InventoryContainer.Satchel?InventoryContainer.Locker:InventoryContainer.Satchel;
+            int empty=Array.FindIndex(Slots(to),e=>e==null);
+            if(empty<0){message=to==InventoryContainer.Locker?"Your locker is full.":"Your satchel is full.";return false;}
+            return Move(from,source,to,empty,out message);
+        }
         public bool StockLocker(InventoryItemDefinition definition)
         {
             if(definition==null||Contains(InventoryContainer.Locker,definition.kind))return false;

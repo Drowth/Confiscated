@@ -29,8 +29,13 @@ namespace Confiscated
             ItemCodex.PickUp(Items.Glue);
             return true;
         }
+        /// <summary>Full game: the bottle put down with G, and picked back up.</summary>
+        public bool Discard(){if(Charges==0)return false;Charges--;return true;}
+        public bool Restore(){if(Charges>=Capacity)return false;Charges++;return true;}
+        // The demo's own keys. The full game uses the glue from the hotbar (ItemHotbar).
         void Update()
         {
+            if(!DemoBuild.On)return;
             if((Keyboard.current!=null&&(Keyboard.current.digit2Key.wasPressedThisFrame||Keyboard.current.gKey.wasPressedThisFrame))||
                 (Gamepad.current!=null&&Gamepad.current.dpad.down.wasPressedThisFrame))Deploy();
         }

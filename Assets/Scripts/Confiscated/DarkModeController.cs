@@ -62,7 +62,8 @@ namespace Confiscated
                 if(lockerLamp!=null)lockerLamp.SetActive(stored);
                 bool show=Started&&GameManager.Instance.IsPlaying&&!ComicDialogue.IsActive&&!GameManager.Instance.lockerUI.IsOpen;
                 hint.gameObject.SetActive(show);
-                hint.text=torch.HasTorch?"DARK MODE    T: torch "+(torch.IsOn?"ON":"OFF"):LockerDirections();
+                hint.text=!torch.HasTorch?LockerDirections():DemoBuild.On?"DARK MODE    T: torch "+(torch.IsOn?"ON":"OFF"):
+                    torch.InHand?"DARK MODE    Left click: torch "+(torch.IsOn?"ON":"OFF"):"DARK MODE    5 or mouse wheel: take out your torch";
             }
         }
         IEnumerator Blackout()

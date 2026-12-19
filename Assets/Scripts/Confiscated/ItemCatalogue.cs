@@ -32,11 +32,18 @@ namespace Confiscated
             if(Instance==null)return Array.Empty<Item>();
             if(DemoBuild.On)return Instance.items;
             if(all!=null&&all.Length==Instance.items.Length+2)return all;
-            var list=new List<Item>(Instance.items)
+            // Full game: one set of keys for everything (ItemHotbar), so the built asset's per-item hints are reworded on copies.
+            var list=new List<Item>();
+            foreach(var item in Instance.items)
             {
-                new Item{id=Items.Ball,name="Bouncy ball",picture=Distractions.Icon("T_Item_Ball"),blurb="Throw it and he goes after it, wherever it bounces. Get to it first and you can have it back.",use="3 to throw"},
-                new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds.",use="4 to drive, 4 again to stop"}
-            };
+                string use=item.id switch{Items.Duck=>"1 to pick, left click to drop",Items.Glue=>"2 to pick, left click to glue",Items.Torch=>"5 to pick, left click to switch on",_=>item.use};
+                list.Add(use==item.use?item:new Item{id=item.id,name=item.name,picture=item.picture,blurb=item.blurb,use=use});
+            }
+            list.AddRange(new[]
+            {
+                new Item{id=Items.Ball,name="Bouncy ball",picture=Distractions.Icon("T_Item_Ball"),blurb="Throw it and he goes after it, wherever it bounces. Get to it first and you can have it back.",use="3 to pick, left click to throw"},
+                new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds.",use="4 to pick, left click to drive, again to stop"}
+            });
             return all=list.ToArray();
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
