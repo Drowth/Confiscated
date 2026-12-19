@@ -50,7 +50,7 @@ namespace Confiscated
             // Mr Reed (the lesson teacher and, from three items, the second hunter) is one object; give him footsteps.
             if (secondStaff != null && secondStaff.GetComponent<StaffFootsteps>() == null)
                 secondStaff.gameObject.AddComponent<StaffFootsteps>();
-            CopycatStudent.Install(this);SatchelPickup.Install(this);
+            CopycatStudent.Install(this);SatchelPickup.Install(this);MagpieStudent.Install(this);
             cartColliders = trolley != null ? trolley.GetComponentsInChildren<Collider>() : new Collider[0];
         }
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -126,7 +126,7 @@ namespace Confiscated
             ApplyPressure();
             HudController.Instance?.SetStatus("Five things to recover. Then the main entrance. Keep moving.", 8);
         }
-        public bool CanRecover(int id) => !Has(id) && (id == 0 || RoundStarted && (id!=1||CageOpen) && (id!=4||HasStoreKey));
+        public bool CanRecover(int id) => !Has(id) && !stolen.Contains(id) && (id == 0 || RoundStarted && (id!=1||CageOpen) && (id!=4||HasStoreKey));
         public void Recover(int id)
         {
             if (!CanRecover(id)) return;
@@ -166,6 +166,22 @@ namespace Confiscated
             RecoveryOrder.Remove(id);
             foreach (var pickup in pickups) if (pickup != null && pickup.itemId == id) pickup.Restore();
             ApplyPressure(); return true;
+        }
+        // Belongings the Magpie is carrying or keeps in her nest: off the list, but not back in their boxes.
+        readonly HashSet<int> stolen = new HashSet<int>();
+        public bool Stolen(int id) => stolen.Contains(id);
+        /// <summary>The Magpie takes a recovered belonging (never the phone). <see cref="HandBack"/> returns it.</summary>
+        public bool Snatch(int id)
+        {
+            if (id == 0 || !Has(id)) return false;
+            RecoveryOrder.Remove(id); stolen.Add(id); ApplyPressure(); return true;
+        }
+        /// <summary>Tagged off the Magpie or taken out of her nest: recovered again, without the box's noise or pop-up.</summary>
+        public void HandBack(int id)
+        {
+            if (!stolen.Remove(id) || Has(id)) return;
+            RecoveryOrder.Add(id); ApplyPressure(); GetComponent<EscapeRunFeedback>()?.PickupCue();
+            if (Count == 5) Object.FindFirstObjectByType<SchoolBellSystem>()?.Ring();
         }
         public void PauseStaff() { secondStaff?.Freeze(); Object.FindFirstObjectByType<PeCoach>()?.Pause(); }
         public void ResumeStaff()
@@ -261,6 +277,7 @@ namespace Confiscated
             if (!RoundStarted || GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
             string next;
             if (Count == 5) next = period.Player.HasPhone ? "Escape through the MAIN ENTRANCE." : "Retrieve your phone from your locker.";
+            else if (stolen.Count > 0) next = "The MAGPIE took something. Catch her, or look in her NEST.";
             else if (!Has(0)) next = period.Player.GetComponent<PlayerInventory>().HasCarried(InventoryItemKind.OfficeKey)?"Use the OFFICE KEY. Recover your phone from the office box.":"Take the OFFICE KEY from the trolley in DINING HALL.";
             else if (!CorridorDoorsReleased) next = "Press the BLUE DOORS button on the caretaker's workbench.";
             else if (!HasBoltCutters&&!Has(1)) next = "Take bolt cutters from the checkout desk in EQUIPMENT.";

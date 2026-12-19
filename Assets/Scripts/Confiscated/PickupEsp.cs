@@ -39,10 +39,13 @@ namespace Confiscated
                 into.Add(new Target{name="PHONE",at=Centre(run.period.phonePickup.phoneVisual,run.period.phonePickup.transform),wanted=()=>run!=null&&!run.Has(0)});
             if(run.pickups!=null)foreach(var p in run.pickups)
             {
-                if(p==null||p.itemId==0||run.Has(p.itemId))continue;
+                if(p==null||p.itemId==0||run.Has(p.itemId)||run.Stolen(p.itemId))continue; // a stolen one isn't in its box
                 var pickup=p;
-                into.Add(new Target{name=string.IsNullOrEmpty(p.itemName)?"BELONGING":p.itemName.ToUpperInvariant(),at=Centre(p.visual,p.transform),wanted=()=>pickup!=null&&run!=null&&!run.Has(pickup.itemId)});
+                into.Add(new Target{name=string.IsNullOrEmpty(p.itemName)?"BELONGING":p.itemName.ToUpperInvariant(),at=Centre(p.visual,p.transform),wanted=()=>pickup!=null&&run!=null&&!run.Has(pickup.itemId)&&!run.Stolen(pickup.itemId)});
             }
+            // What the Magpie got away with is in her nest, not in a box.
+            var nest=FindFirstObjectByType<MagpieNest>();
+            if(nest!=null&&nest.Count>0)into.Add(new Target{name="MAGPIE'S NEST",at=nest.transform.position+Vector3.up*.4f,wanted=()=>nest!=null&&nest.Count>0});
             // The tools only matter while the belonging they unlock is still shut away: cutters for the cage (1), key for the store (4).
             foreach(var t in FindObjectsByType<AccessToolPickup>(FindObjectsSortMode.None))
             {

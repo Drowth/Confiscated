@@ -52,6 +52,13 @@ namespace Confiscated
                 return;
             }
         }
+        /// <summary>Someone who isn't staff has walked into it (the Magpie): used up the same way, with the same squelch.</summary>
+        public void Spend()
+        {
+            if(Consumed)return;
+            Consumed=true;removeAt=Time.time+Mathf.Max(HoldSeconds,stuckSound!=null?stuckSound.length:0)+.15f;
+            if(stuckSound!=null&&StuckAudio!=null)StuckAudio.Play();
+        }
         /// <summary>Does the walk from a to b touch the glue strip (expanded by a staff member's width)?</summary>
         public bool Crosses(Vector3 a,Vector3 b)
         {
