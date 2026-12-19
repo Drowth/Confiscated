@@ -273,7 +273,7 @@ namespace Confiscated
         {
             if(toy==null||phase==Phase.Away||phase==Phase.Flee||run==null||!run.RoundStarted)return;
             if(Vector3.Distance(transform.position,at)>Mathf.Min(range,ToyRange))return;
-            if(phase!=Phase.Admire)Say("MagpieToy","Ooh! What's that?",2f);
+            if(phase!=Phase.Admire)Say("MagpieToy","Cor! What you dropped?",2f);
             phase=Phase.Admire;toyAt=at;admireUntil=Time.time+AdmireSeconds;
         }
         /// <summary>The player's glue holds her like it holds staff, and is used up the same way.</summary>
