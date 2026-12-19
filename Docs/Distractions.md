@@ -1,0 +1,52 @@
+# Bouncy ball and RC car (full game only)
+
+Two more things to do when threatened, beside the wind-up duck (1 / right click) and the glue (2 / G), which are unchanged.
+Neither exists in the demo: the components are only added when `DemoBuild.On` is false.
+
+## Bouncy ball: 3 (pad: d-pad left)
+
+- Thrown where you're looking, real physics (`BallThrower`, `BouncyBall` in `BallThrower.cs`).
+- From its first bounce until five seconds after its fourth, staff within 22 m go after it. It is the duck's pull
+  (`ClockworkDecoy.Lure`, heard by `CaretakerAI.HearLure`), so it works mid-chase and on Mr Reed, and they stamp on it.
+- Unlike the duck it moves, so they follow it as it rolls, and it goes off at once, where you throw it, but for less time.
+- A ball nobody has stamped on can be picked back up (F) and thrown again. You carry two.
+
+## RC car: 4 (pad: d-pad right), 4 again to let go
+
+- Set down in front of you; the view goes into the car (`RcCarDriver.cs`). WASD or the left stick drives.
+- The car has its own camera. The player's camera is switched off, not moved, and the ears stay with the body.
+- Staff within 16 m go after it, same pull as the duck, and keep after it wherever it's driven. A boot to it for three
+  seconds flattens it; drive out from under him (1.6 m) and he gives chase again. It is quicker than he is.
+- Battery: 20 seconds, one drive. When it runs flat, or you let go, the car is left dead where it stopped.
+- You are standing in plain sight the whole time. Anyone who isn't after the car can still see and catch you;
+  the car view says so ("HE'S SEEN YOU!") when someone is chasing you rather than it.
+- It keeps to the NavMesh, so it goes where staff can walk and stops at walls, shut doors and anything solid.
+- A catch, detention or a dialogue hands the view back first (`RcCarDriver.Abort`).
+
+## Pickups
+
+Put out in code at the start of a run (`Distractions.SpawnPickups`), so `SchoolLayout.unity` is not touched: two balls and
+one car, each beside one of the spare wind-up ducks, on the same desk where there's room and on the floor by it otherwise.
+To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pickup spot 2` or `RC car pickup spot`.
+
+## Art and sound, all optional, picked up by name
+
+| What | File | Until it exists |
+|---|---|---|
+| Ball picture | `Assets/Resources/Art/Items/T_Item_Ball.png` | placeholder drawing (overwrite it, keep the .meta) |
+| Car picture | `Assets/Resources/Art/Items/T_Item_RCCar.png` | placeholder drawing (overwrite it, keep the .meta) |
+| Car view frame | `Assets/Resources/Art/UI/T_UI_CarView.png` | two plain bars |
+| Battery | `Assets/Resources/Art/UI/T_UI_CarBattery.png` (empty on top, full below) | plain bar |
+| Ball model | `Assets/Art/Models/SchoolProps/Pickups/BouncyBall.fbx` | red sphere with a band |
+| Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | boxy buggy made of cubes |
+| Bounce | `Assets/Resources/Audio/BallBounce.mp3` | the stand-in thud |
+| Motor loop | `Assets/Resources/Audio/RCCarMotor.mp3` | a generated buzz |
+
+After adding either FBX, run `Confiscated > Items > Install Distraction Models`. It builds
+`Resources/Distractions/P_Ball` and `P_RCCar` and touches no scene. If the car drives sideways, change `CarYaw` in
+`DistractionModelSetup.cs` and run it again.
+
+The ball and the car are added to the item catalogue in code (`ItemCatalogue.Merged`), not to the built asset, so the
+demo's codex still counts 15.
+
+Art prompts: project files, `story/ArtPrompts_Distractions.md`.

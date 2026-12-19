@@ -15,6 +15,11 @@ namespace Confiscated
         /// <summary>Each rattle tick: the toy and where it sits. Staff who hear it go and stamp on it (CaretakerAI).</summary>
         public static event System.Action<GameObject, Vector3> Rattling;
         public static void ResetRunTally() => TotalDeployedThisRun = 0;
+        /// <summary>NoiseEvents source for the other lures (thrown ball, RC car): staff answer through <see cref="Luring"/>, not as a plain noise.</summary>
+        public const string LureSource = "toy lure";
+        /// <summary>The duck's pull for things that move and only carry so far: the lure, where it is now, and how far it's heard.</summary>
+        public static event System.Action<GameObject, Vector3, float> Luring;
+        public static void Lure(GameObject toy, Vector3 at, float range) => Luring?.Invoke(toy, at, range);
         void Awake() { player = GetComponent<PlayerInteractor>(); if (quackClip == null) quackClip = Resources.Load<AudioClip>("Audio/ToyDuck"); }
         public void Collect() { Charges = Mathf.Min(3, Charges + 1); ItemCodex.PickUp(Items.Duck); }
         void Update() { if ((Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame)||(Mouse.current!=null&&Mouse.current.rightButton.wasPressedThisFrame)) Deploy(); }

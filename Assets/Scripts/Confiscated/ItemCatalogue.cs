@@ -24,11 +24,28 @@ namespace Confiscated
 
         static ItemCatalogue instance;
         public static ItemCatalogue Instance=>instance!=null?instance:instance=Resources.Load<ItemCatalogue>("ItemCatalogue");
-        public static IReadOnlyList<Item> All=>Instance!=null?Instance.items:Array.Empty<Item>();
+        // Full game only: the ball and the RC car are added here in code, with their pictures read from
+        // Resources/Art/Items, so the built catalogue asset (and with it the demo's codex) stays as it is.
+        static Item[] all;
+        static Item[] Merged()
+        {
+            if(Instance==null)return Array.Empty<Item>();
+            if(DemoBuild.On)return Instance.items;
+            if(all!=null&&all.Length==Instance.items.Length+2)return all;
+            var list=new List<Item>(Instance.items)
+            {
+                new Item{id=Items.Ball,name="Bouncy ball",picture=Distractions.Icon("T_Item_Ball"),blurb="Throw it and he goes after it, wherever it bounces. Get to it first and you can have it back.",use="3 to throw"},
+                new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds.",use="4 to drive, 4 again to stop"}
+            };
+            return all=list.ToArray();
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetMerged(){all=null;instance=null;}
+        public static IReadOnlyList<Item> All=>Merged();
         public static Item Get(string id)
         {
-            if(Instance==null||string.IsNullOrEmpty(id))return null;
-            foreach(var item in Instance.items)if(item.id==id)return item;
+            if(string.IsNullOrEmpty(id))return null;
+            foreach(var item in Merged())if(item.id==id)return item;
             return null;
         }
     }
@@ -38,7 +55,7 @@ namespace Confiscated
     {
         public const string Phone="phone",YoYo="yoyo",Handheld="handheld",Skateboard="skateboard",Robot="robot",
             Duck="duck",Glue="glue",Sweets="sweets",Football="football",BoltCutters="boltcutters",StoreKey="storekey",
-            OfficeKey="officekey",HallPass="hallpass",Newsletters="newsletters",Torch="torch";
+            OfficeKey="officekey",HallPass="hallpass",Newsletters="newsletters",Torch="torch",Ball="ball",RcCar="rccar";
         /// <summary>The five confiscated belongings, in SchoolRunController recovery-id order.</summary>
         public static readonly string[] Belongings={Phone,YoYo,Handheld,Skateboard,Robot};
         public static string For(InventoryItemKind kind)=>kind switch

@@ -1,0 +1,260 @@
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace Confiscated
+{
+    /// <summary>
+    /// Full game only: the RC car. 4 sets it down and puts the view inside it; WASD drives it for as long as the battery
+    /// lasts. Staff who hear it go after it the way they go after the duck (ClockworkDecoy.Lure), following it as it moves,
+    /// and stamp on it if they get a boot to it. The player is left standing where they were, in plain sight, the whole time.
+    /// The car has its own camera (the player's is switched off, never moved) and keeps to the floor staff can walk on.
+    /// Lives on the player, added by PlayerInventory.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class RcCarDriver : MonoBehaviour
+    {
+        public const int Capacity=1;
+        public const float BatterySeconds=20,HearingRange=16;
+        const float TopSpeed=5.5f,ReverseSpeed=2.4f,Acceleration=9,TurnDegrees=150,WreckSeconds=30;
+        static readonly Color Paper=new(.94f,.91f,.79f),Ink=new(.08f,.12f,.1f),Chalk=new(.93f,.91f,.78f),Charge=new(.86f,.68f,.2f),Low=new(.72f,.2f,.16f);
+        static RcCarDriver instance;
+        public int Charges {get;private set;}
+        public bool Driving {get;private set;}
+        public float Battery {get;private set;}
+        public GameObject Car {get;private set;}
+        PlayerInteractor player;FirstPersonController movement;
+        Camera carCamera;AudioSource motor;
+        float speed,nextLure,lastBump;bool announced;
+        GameObject hud;RectTransform fill;Image fillImage;Text label,warning;bool artFill;
+
+        void Awake(){player=GetComponent<PlayerInteractor>();movement=GetComponent<FirstPersonController>();instance=this;}
+        void OnDestroy(){Stop(null);if(hud!=null)Destroy(hud);if(instance==this)instance=null;}
+        /// <summary>Hands the view back before anything else takes the player over (a catch, detention, a dialogue).</summary>
+        public static void Abort(){if(instance!=null)instance.Stop(null);}
+        public bool Collect()
+        {
+            if(Charges>=Capacity)return false;
+            Charges++;ItemCodex.PickUp(Items.RcCar);
+            return true;
+        }
+        static bool Pressed=>(Keyboard.current!=null&&Keyboard.current.digit4Key.wasPressedThisFrame)||
+            (Gamepad.current!=null&&Gamepad.current.dpad.right.wasPressedThisFrame);
+
+        void Update()
+        {
+            if(!Driving){if(Pressed)Begin();return;}
+            var game=GameManager.Instance;
+            if(Car==null){Stop("He's stamped your car flat!");return;}
+            if(game==null||!game.IsPlaying||ComicDialogue.IsActive){Stop(null);return;}
+            // Something else may hand the controls back (the library shadow letting go): they stay with the car.
+            player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
+            if(Time.timeScale<=0||PauseMenu.IsOpen)return;
+            if(Pressed){Stop("You've let go of the controller.");return;}
+            Battery-=Time.deltaTime;
+            if(Battery<=0){Stop("The car's battery is flat.");return;}
+            Drive();
+            if(Time.time>=nextLure)Call();
+            ShowHud();
+        }
+
+        public bool Begin()
+        {
+            var game=GameManager.Instance;
+            if(Driving||player==null||player.ViewCamera==null||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0||
+                Cursor.lockState!=CursorLockMode.Locked||game==null||!game.IsPlaying)return false;
+            if(Charges==0)return false;
+            if(movement!=null&&(movement.Crouch>0||movement.MovementLocked||movement.LookLocked))
+            {HudController.Instance?.SetStatus("Stand up to use the controller.",2);return false;}
+            Vector3 forward=player.ViewCamera.transform.forward;forward.y=0;
+            if(forward.sqrMagnitude<.01f)forward=transform.forward;
+            forward.Normalize();
+            if(!NavMesh.SamplePosition(transform.position,out var feet,.5f,NavMesh.AllAreas))
+            {HudController.Instance?.SetStatus("No room to set the car down here.",2);return false;}
+            // A step ahead where there's floor for it, otherwise at your feet.
+            Vector3 at=feet.position;
+            if(NavMesh.SamplePosition(transform.position+forward*.9f,out var ahead,.7f,NavMesh.AllAreas)&&!NavMesh.Raycast(feet.position,ahead.position,out _,NavMesh.AllAreas))at=ahead.position;
+
+            Car=new GameObject("RC car"){layer=2};Car.transform.SetPositionAndRotation(at,Quaternion.LookRotation(forward));
+            Distractions.Visual(Car.transform,true,Distractions.CarLength,false);
+            var view=player.ViewCamera;
+            // Its own object, not a child of the car: when the car is stamped flat there is still a camera for that frame.
+            var seat=new GameObject("RC car camera");
+            carCamera=seat.AddComponent<Camera>();carCamera.CopyFrom(view);carCamera.fieldOfView=78;carCamera.nearClipPlane=.04f;
+            Seat();
+            var from=view.GetUniversalAdditionalCameraData();var to=carCamera.GetUniversalAdditionalCameraData();
+            to.renderPostProcessing=from.renderPostProcessing;to.antialiasing=from.antialiasing;to.antialiasingQuality=from.antialiasingQuality;
+            to.renderShadows=from.renderShadows;to.volumeLayerMask=from.volumeLayerMask;to.requiresDepthTexture=from.requiresDepthTexture;
+            // Everything that asks for Camera.main (the cutouts, the library dark, the shadow lights) follows the car.
+            seat.tag="MainCamera";view.enabled=false;carCamera.enabled=true;
+            // Heard in the hand, not in the room: the ears stay with the body, which is the point.
+            motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;motor.volume=.3f;motor.Play();
+
+            Charges--;Driving=true;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
+            player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
+            ContextualControlHints.Used(ContextualControlHints.Action.Car);
+            HudController.Instance?.SetPrompt(null);
+            return true;
+        }
+
+        static readonly Vector3 SeatOffset=new(0,.3f,-.02f);
+        void Seat()
+        {
+            if(carCamera==null||Car==null)return;
+            carCamera.transform.SetPositionAndRotation(Car.transform.TransformPoint(SeatOffset),Car.transform.rotation*Quaternion.Euler(-7,0,0));
+        }
+        void LateUpdate(){if(Driving)Seat();}
+
+        /// <summary>Back to your own eyes. The car is left where it stopped, dead, for whoever gets to it.</summary>
+        void Stop(string status)
+        {
+            if(!Driving)return;
+            Driving=false;
+            if(carCamera!=null)Destroy(carCamera.gameObject);
+            carCamera=null;
+            if(player!=null)
+            {
+                if(player.ViewCamera!=null)player.ViewCamera.enabled=true;
+                player.InputLocked=false;player.SuppressActionsThisFrame();
+            }
+            if(movement!=null)movement.MovementLocked=movement.LookLocked=false;
+            if(motor!=null)motor.Stop();
+            if(Car!=null)Destroy(Car,WreckSeconds);
+            if(hud!=null)hud.SetActive(false);
+            if(status!=null)HudController.Instance?.SetStatus(status,3);
+        }
+
+        void Drive()
+        {
+            var kb=Keyboard.current;var pad=Gamepad.current;float gas=0,steer=0;
+            if(kb!=null)
+            {
+                gas=(kb.wKey.isPressed||kb.upArrowKey.isPressed?1:0)-(kb.sKey.isPressed||kb.downArrowKey.isPressed?1:0);
+                steer=(kb.dKey.isPressed||kb.rightArrowKey.isPressed?1:0)-(kb.aKey.isPressed||kb.leftArrowKey.isPressed?1:0);
+            }
+            if(pad!=null){var stick=pad.leftStick.ReadValue();if(Mathf.Abs(stick.y)>.2f)gas=stick.y;if(Mathf.Abs(stick.x)>.2f)steer=stick.x;}
+            float dt=Time.deltaTime;
+            speed=Mathf.MoveTowards(speed,gas>0?gas*TopSpeed:gas*ReverseSpeed,Acceleration*dt);
+            // Steers like a car once it's rolling, and still creeps round on the spot so a wall is never a dead end.
+            float grip=Mathf.Abs(speed)<.4f?.55f:Mathf.Sign(speed)*Mathf.Clamp01(Mathf.Abs(speed)/1.5f);
+            var car=Car.transform;car.Rotate(0,steer*TurnDegrees*grip*dt,0,Space.World);
+            Vector3 from=car.position,step=car.forward*speed*dt;
+            if(step.sqrMagnitude>1e-8f)
+            {
+                Vector3 to=from+step;bool bumped=false;
+                // The edge of the floor staff can walk on, then anything solid standing on it (a shut door, a bin, a teacher).
+                if(NavMesh.Raycast(from,to,out var edge,NavMesh.AllAreas)){to=edge.position;bumped=true;}
+                else if(Physics.SphereCast(from+Vector3.up*.17f,.1f,step.normalized,out var hit,step.magnitude+.18f,~(1<<2),QueryTriggerInteraction.Ignore)&&hit.normal.y<.5f&&!hit.transform.IsChildOf(transform))
+                {to=from;bumped=true;}
+                if(bumped)
+                {
+                    if(Mathf.Abs(speed)>2&&Time.time-lastBump>.3f){lastBump=Time.time;TempAudio.PlayAt(TempAudio.Thud,from,.5f);}
+                    speed*=.15f;
+                }
+                if(NavMesh.SamplePosition(to,out var ground,.4f,NavMesh.AllAreas))to=ground.position;else to=from;
+                car.position=to;
+            }
+            if(motor!=null)motor.pitch=.75f+.9f*Mathf.Abs(speed)/TopSpeed;
+        }
+
+        void Call()
+        {
+            nextLure=Time.time+.5f;Vector3 at=Car.transform.position;
+            NoiseEvents.Emit(at,HearingRange,ClockworkDecoy.LureSource);
+            ClockworkDecoy.Lure(Car,at,HearingRange);
+            if(announced)return;
+            var run=SchoolRunController.Instance;if(run==null)return;
+            bool caretaker=run.caretaker!=null&&run.caretaker.ToyTarget==Car,reed=run.secondStaff!=null&&run.secondStaff.ToyTarget==Car;
+            if(!caretaker&&!reed)return;
+            announced=true;HudController.Instance?.SetStatus((caretaker?"He's":"Mr Reed's")+" after the car! Lead him away!",3);
+        }
+
+        // ------------------------------------------------------------------ car view HUD
+
+        /// <summary>Anyone hunting the player rather than the car, while the player stands there holding a controller.</summary>
+        bool BodySpotted()
+        {
+            var run=SchoolRunController.Instance;if(run==null)return false;
+            return Hunting(run.caretaker)||Hunting(run.secondStaff);
+        }
+        static bool Hunting(CaretakerAI staff)=>staff!=null&&staff.isActiveAndEnabled&&!staff.HuntingToy&&staff.Current==CaretakerAI.State.Chase;
+        void ShowHud()
+        {
+            if(hud==null&&HudController.Instance!=null)BuildHud();
+            if(hud==null)return;
+            if(!hud.activeSelf)hud.SetActive(true);
+            float left=Mathf.Clamp01(Battery/BatterySeconds);bool low=Battery<5;
+            if(artFill)fillImage.fillAmount=left;else fill.anchorMax=new Vector2(left,1);
+            fillImage.color=artFill?Color.white:low?Low:Charge;
+            label.text=Mathf.CeilToInt(Battery)+"s";
+            label.color=low&&Mathf.Repeat(Time.time*3,1)<.5f?Low:Chalk;
+            bool spotted=BodySpotted();
+            if(warning.gameObject.activeSelf!=spotted)warning.gameObject.SetActive(spotted);
+            if(spotted)warning.color=new Color(1,.86f,.3f,.7f+.3f*Mathf.Abs(Mathf.Sin(Time.time*6)));
+        }
+        void BuildHud()
+        {
+            var parent=HudController.Instance.GetComponentInParent<Canvas>().transform;
+            hud=new GameObject("RC car view",typeof(RectTransform));hud.transform.SetParent(parent,false);
+            var all=hud.GetComponent<RectTransform>();all.anchorMin=Vector2.zero;all.anchorMax=Vector2.one;all.offsetMin=all.offsetMax=Vector2.zero;
+            // The drawn frame if it has been made (Resources/Art/UI/T_UI_CarView), otherwise two plain bars.
+            var frame=Resources.Load<Texture2D>("Art/UI/T_UI_CarView");
+            if(frame!=null)
+            {
+                var image=Box("Frame",all,Vector2.zero,Vector2.one,Color.white);
+                image.sprite=Sprite.Create(frame,new Rect(0,0,frame.width,frame.height),new Vector2(.5f,.5f),100);
+            }
+            else
+            {
+                var shade=new Color(.03f,.05f,.09f,.82f);
+                Box("Top bar",all,new Vector2(0,.93f),Vector2.one,shade);Box("Bottom bar",all,Vector2.zero,new Vector2(1,.07f),shade);
+            }
+            // Battery, top centre: the drawn empty and full batteries wiped one over the other, or a plain bar.
+            var meter=new GameObject("Battery",typeof(RectTransform)).GetComponent<RectTransform>();meter.SetParent(all,false);
+            meter.anchorMin=meter.anchorMax=meter.pivot=new Vector2(.5f,1);meter.anchoredPosition=new Vector2(0,-84);meter.sizeDelta=new Vector2(260,65);
+            var art=Resources.Load<Texture2D>("Art/UI/T_UI_CarBattery");
+            if(art!=null)
+            {
+                int half=art.height/2;
+                Box("Empty",meter,Vector2.zero,Vector2.one,Color.white).sprite=Sprite.Create(art,new Rect(0,half,art.width,half),new Vector2(.5f,.5f),100);
+                fillImage=Box("Full",meter,Vector2.zero,Vector2.one,Color.white);
+                fillImage.sprite=Sprite.Create(art,new Rect(0,0,art.width,half),new Vector2(.5f,.5f),100);
+                fillImage.type=Image.Type.Filled;fillImage.fillMethod=Image.FillMethod.Horizontal;fillImage.fillOrigin=(int)Image.OriginHorizontal.Left;
+                artFill=true;
+            }
+            else
+            {
+                meter.sizeDelta=new Vector2(240,34);
+                Box("Case",meter,Vector2.zero,Vector2.one,Ink);
+                var paper=Box("Paper",meter,Vector2.zero,Vector2.one,Paper).rectTransform;paper.offsetMin=new Vector2(4,4);paper.offsetMax=new Vector2(-4,-4);
+                fillImage=Box("Charge",paper,Vector2.zero,Vector2.one,Charge);fill=fillImage.rectTransform;
+                var nub=Box("Nub",meter,new Vector2(1,.25f),new Vector2(1,.75f),Ink).rectTransform;nub.offsetMin=Vector2.zero;nub.offsetMax=new Vector2(8,0);
+            }
+            label=Words("Seconds",meter,new Vector2(1,.5f),new Vector2(0,.5f),new Vector2(18,0),new Vector2(90,40),30,TextAnchor.MiddleLeft);
+            warning=Words("Spotted",all,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(0,130),new Vector2(1100,60),40,TextAnchor.MiddleCenter);
+            warning.text="HE'S SEEN YOU!  Press 4 and run!";warning.gameObject.SetActive(false);
+            // What the keys do, bottom centre.
+            var keys=KeyCapHints.Row(all,36,22,Chalk,("WASD","drive"),("4","let go"));
+            keys.anchorMin=keys.anchorMax=keys.pivot=new Vector2(.5f,0);keys.anchoredPosition=new Vector2(0,96);
+            var fit=keys.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+            foreach(var t in keys.GetComponentsInChildren<Text>()){if(t.name=="Letter")continue;Shadowed(t);}
+            hud.SetActive(false);
+        }
+        static Image Box(string name,RectTransform parent,Vector2 min,Vector2 max,Color colour)
+        {
+            var go=new GameObject(name,typeof(RectTransform),typeof(Image));go.transform.SetParent(parent,false);
+            var r=go.GetComponent<RectTransform>();r.anchorMin=min;r.anchorMax=max;r.offsetMin=r.offsetMax=Vector2.zero;
+            var image=go.GetComponent<Image>();image.color=colour;image.raycastTarget=false;return image;
+        }
+        static Text Words(string name,RectTransform parent,Vector2 anchor,Vector2 pivot,Vector2 offset,Vector2 size,int fontSize,TextAnchor align)
+        {
+            var go=new GameObject(name,typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);
+            var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=anchor;r.pivot=pivot;r.anchoredPosition=offset;r.sizeDelta=size;
+            var t=go.GetComponent<Text>();t.font=SchoolTypography.Font;t.fontSize=fontSize;t.fontStyle=FontStyle.Bold;t.alignment=align;t.color=Chalk;t.raycastTarget=false;
+            t.horizontalOverflow=HorizontalWrapMode.Overflow;Shadowed(t);return t;
+        }
+        static void Shadowed(Text t){var o=t.gameObject.AddComponent<Outline>();o.effectColor=new Color(0,0,0,.85f);o.effectDistance=new Vector2(1.5f,-1.5f);}
+    }
+}
