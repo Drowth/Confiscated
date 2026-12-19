@@ -169,9 +169,17 @@ namespace Confiscated
             }
             else{screenLabel=MakeButton("Screen",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),ToggleScreen).GetComponentInChildren<Text>();screenLabel.fontSize=22;}
 
-            KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("T","torch"));
-            if(DemoBuild.On)KeyRow(p,.025f,.10f,("F LMB","interact"),("1 RMB","wind-up toy"),("2 G","glue"),("TAB","bag"));
-            else KeyRow(p,.025f,.10f,("F LMB","interact"),("1 RMB","toy"),("2 G","glue"),("3","ball"),("4","RC car"),("TAB","bag"));
+            if(DemoBuild.On)
+            {
+                KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("T","torch"));
+                KeyRow(p,.025f,.10f,("F LMB","interact"),("1 RMB","wind-up toy"),("2 G","glue"),("TAB","bag"));
+            }
+            else
+            {
+                // Full game: one set of keys for whatever is picked on the hotbar (ItemHotbar).
+                KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("F","interact"),("TAB","bag"));
+                KeyRow(p,.025f,.10f,("1-5 WHEEL","pick item"),("LMB","use it"),("G","drop it"));
+            }
             root.SetActive(false);
         }
         // A card over the pause page. The page underneath goes non-interactable so pad and keyboard focus stays on the card.

@@ -191,9 +191,9 @@ namespace Confiscated
         public override string GetPrompt(PlayerInteractor p)
         {
             if(Taken)return null;
-            if(car){var driver=p.GetComponent<RcCarDriver>();return driver==null?null:driver.Charges>=RcCarDriver.Capacity?"You already have an RC car.":"F: take the RC car (4 to drive)";}
+            if(car){var driver=p.GetComponent<RcCarDriver>();return driver==null?null:driver.Charges>=RcCarDriver.Capacity?"You already have an RC car.":"F: take the RC car";}
             var thrower=p.GetComponent<BallThrower>();
-            return thrower==null?null:thrower.Charges>=BallThrower.Capacity?"You can only carry two balls.":"F: take the bouncy ball (3 to throw)";
+            return thrower==null?null:thrower.Charges>=BallThrower.Capacity?"You can only carry two balls.":"F: take the bouncy ball";
         }
         public override bool CanInteract(PlayerInteractor p)
         {

@@ -1,10 +1,9 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: bouncy balls. 3 throws one where you're looking; staff who hear it bounce go after it the way they go
+    /// Full game only: bouncy balls. Selected on the hotbar, left click throws one where you're looking; staff who hear it bounce go after it the way they go
     /// after the duck (ClockworkDecoy.Lure), following it as it rolls, and stamp on it. A ball nobody has stamped on can be
     /// picked up and thrown again. Lives on the player, added by PlayerInventory.
     /// </summary>
@@ -33,11 +32,8 @@ namespace Confiscated
             Charges++;TempAudio.PlayAt(TempAudio.Pickup,transform.position,.5f);
             return true;
         }
-        void Update()
-        {
-            if((Keyboard.current!=null&&Keyboard.current.digit3Key.wasPressedThisFrame)||
-                (Gamepad.current!=null&&Gamepad.current.dpad.left.wasPressedThisFrame))Throw();
-        }
+        /// <summary>One put down with G (ItemHotbar). <see cref="TakeBack"/> picks it up again.</summary>
+        public bool Discard(){if(Charges==0)return false;Charges--;return true;}
         public bool Throw()
         {
             var game=GameManager.Instance;

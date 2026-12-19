@@ -25,6 +25,11 @@ namespace Confiscated
 
         public Camera ViewCamera => viewCamera;
         public Transform HoldAnchor => holdAnchor;
+        /// <summary>What the player is pointing at and could use with F, if anything.</summary>
+        public Interactable Target => current;
+        // Full game: F (or the pad's Interact) is the only way to use the world; left click belongs to the selected item (ItemHotbar). The demo keeps click-to-interact.
+        static bool ClickDown => DemoBuild.On && Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame;
+        static bool ClickHeld => DemoBuild.On && Mouse.current!=null && Mouse.current.leftButton.isPressed;
         public ThrowableBall HeldBall { get; set; }
         public bool HasPhone { get; set; }
         bool inputLocked;
@@ -75,11 +80,11 @@ namespace Confiscated
 
             if (current.holdSeconds <= 0f)
             {
-                if (interactAction.WasPressedThisFrame() || (Mouse.current!=null&&Mouse.current.leftButton.wasPressedThisFrame)) {current.Interact(this);ContextualControlHints.Used(ContextualControlHints.Action.Interact);}
+                if (interactAction.WasPressedThisFrame() || ClickDown) {current.Interact(this);ContextualControlHints.Used(ContextualControlHints.Action.Interact);}
             }
             else
             {
-                if (interactAction.IsPressed() || (Mouse.current!=null&&Mouse.current.leftButton.isPressed))
+                if (interactAction.IsPressed() || ClickHeld)
                 {
                     holdProgress += Time.deltaTime / current.holdSeconds;
                     if (holdProgress >= 1f)

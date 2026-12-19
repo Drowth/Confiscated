@@ -11,9 +11,8 @@ namespace Confiscated
         Light beam;
         bool on,wasCarried,wasHeld,flat;
         float baseIntensity=16;
-        // Full game: T held this long puts the torch back in the satchel (a tap still switches it).
-        public const float StowHoldSeconds=.35f;
-        bool pressing;float pressedFor;
+        ItemHotbar hotbar;
+        ItemHotbar Hotbar=>hotbar!=null?hotbar:hotbar=ItemHotbar.On(this);
         // Held-torch motion (full game; amounts doubled 2026-12-18, the first pass was too slight to notice): it bobs with each stride, trails a turn of the head and leans with a sidestep.
         static readonly Vector3 HeldPosition=new Vector3(-.23f,-.22f,.40f);
         static readonly Quaternion HeldRotation=Quaternion.Euler(-3,5,-8);
@@ -28,8 +27,8 @@ namespace Confiscated
         /// <summary>Tests: skip the wait for a drain or a recharge.</summary>
         public void SetBattery(float value){Battery=Mathf.Clamp01(value);if(Battery>=RestartFraction)flat=false;}
         public bool HasTorch=>inventory!=null&&inventory.HasCarried(InventoryItemKind.Torch);
-        /// <summary>Full game: the torch only shines from the IN HAND square; T takes it out of the satchel. The demo lights it from anywhere on you.</summary>
-        public bool InHand=>DemoBuild.On?HasTorch:inventory!=null&&inventory.IsEquipped(InventoryItemKind.Torch);
+        /// <summary>Full game: the torch only shines while it's the selected hotbar item (ItemHotbar). The demo lights it from anywhere on you.</summary>
+        public bool InHand=>DemoBuild.On?HasTorch:HasTorch&&Hotbar!=null&&Hotbar.IsSelected(ItemHotbar.Item.Torch);
         public bool IsOn=>beam!=null&&beam.enabled;
         public Light Beam=>beam;
         public void Configure(GameObject prefab)
@@ -55,8 +54,8 @@ namespace Confiscated
             if(!HasTorch){HudController.Instance?.SetStatus(SchoolGameMode.Dark?"Follow the amber light to your locker. Press F, then move the torch into your satchel.":"Your torch is in your locker. Press F at the locker, then move it into your satchel.",6);return false;}
             if(!InHand)
             {
-                // T with the torch in the satchel: take it out (the held item swaps into its square) and switch it on.
-                if(!inventory.Equip(InventoryItemKind.Torch))return false;
+                // Asked for while it's away (tests, scripted moments): select it and switch it on. A left click only gets here with it selected.
+                if(Hotbar==null||!Hotbar.Select(ItemHotbar.Item.Torch))return false;
                 ContextualControlHints.Used(ContextualControlHints.Action.Torch);
                 if(flat){HudController.Instance?.SetStatus("Torch in hand, but its battery's flat. Give it a moment.",3);return true;}
                 on=true;return true;
@@ -64,29 +63,14 @@ namespace Confiscated
             if(!on&&flat){HudController.Instance?.SetStatus("Torch battery's flat. Give it a moment to recharge.",3);return false;}
             on=!on;ContextualControlHints.Used(ContextualControlHints.Action.Torch);return true;
         }
-        /// <summary>Full game: the torch goes back into the satchel, switched off. T takes it out again.</summary>
+        /// <summary>Full game: the torch is put away, switched off. Selecting it on the hotbar takes it out again.</summary>
         public bool PutAway()
         {
             if(DemoBuild.On||!InHand||GameManager.Instance==null||!GameManager.Instance.IsPlaying||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0)return false;
-            if(!inventory.Unequip()){HudController.Instance?.SetStatus("No room in your satchel to put the torch away.",3);return false;}
-            on=false;HudController.Instance?.SetStatus("Torch put away. Press T to take it out again.",3);return true;
+            Hotbar.PutAway();on=false;return true;
         }
-        // One button does both jobs so a controller can share it later: a press switches, holding it puts the torch away.
-        static bool ButtonDown=>Keyboard.current!=null&&Keyboard.current.tKey.wasPressedThisFrame;
-        static bool ButtonHeld=>Keyboard.current!=null&&Keyboard.current.tKey.isPressed;
-        void Update()
-        {
-            if(ButtonDown)
-            {
-                // Only a torch that was already in the hand can be held down to stow: taking it out is a press by itself.
-                bool inHand=InHand;
-                Toggle();pressing=inHand&&!DemoBuild.On;pressedFor=0;
-            }
-            if(!pressing)return;
-            if(!ButtonHeld){pressing=false;return;}
-            pressedFor+=Time.unscaledDeltaTime;
-            if(pressedFor>=StowHoldSeconds){pressing=false;PutAway();}
-        }
+        // The demo's T key. The full game selects the torch on the hotbar and switches it with a left click (ItemHotbar).
+        void Update(){if(DemoBuild.On&&Keyboard.current!=null&&Keyboard.current.tKey.wasPressedThisFrame)Toggle();}
         /// <summary>Moves the held model (and, a little, the beam) with the player. Camera effects set to off still leaves a gentle version.</summary>
         void Sway(bool held)
         {
@@ -117,13 +101,11 @@ namespace Confiscated
         void LateUpdate()
         {
             bool carried=HasTorch;
-            // Full game: a newly collected torch goes straight into an empty hand.
-            if(carried&&!wasCarried&&!DemoBuild.On&&inventory.Equipped==null)inventory.Equip(InventoryItemKind.Torch);
             bool held=InHand;
             if(carried&&!wasCarried)
             {
                 if(DemoBuild.On){on=!Limited;HudController.Instance?.SetStatus(Limited?"Torch collected. Press T to turn it on / off. Its battery drains while it's on.":"Torch collected. Press T to turn it on / off.",7);}
-                else HudController.Instance?.SetStatus(Limited?"Torch collected. Press T to switch it on, hold T to put it away. Its battery drains while it's on.":"Torch collected. T switches it on and off. Hold T to put it away.",7);
+                else HudController.Instance?.SetStatus(Limited?"Torch collected. Pick it with 5 or the mouse wheel, then left click switches it on. Its battery drains while it's on.":"Torch collected. Pick it with 5 or the mouse wheel. Left click switches it on and off.",7);
             }
             // Dark Mode: a torch put in your hand comes on by itself.
             if(held&&!wasHeld&&!DemoBuild.On)on|=!Limited;

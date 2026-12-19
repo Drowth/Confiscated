@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: the RC car. 4 sets it down and puts the view inside it; WASD drives it for as long as the battery
+    /// Full game only: the RC car. Selected on the hotbar, left click sets it down and puts the view inside it; WASD drives it for as long as the battery
     /// lasts. Staff who hear it go after it the way they go after the duck (ClockworkDecoy.Lure), following it as it moves,
     /// and stamp on it if they get a boot to it. The player is left standing where they were, in plain sight, the whole time.
     /// The car has its own camera (the player's is switched off, never moved) and keeps to the floor staff can walk on.
@@ -40,19 +40,25 @@ namespace Confiscated
             Charges++;ItemCodex.PickUp(Items.RcCar);
             return true;
         }
-        static bool Pressed=>(Keyboard.current!=null&&Keyboard.current.digit4Key.wasPressedThisFrame)||
-            (Gamepad.current!=null&&Gamepad.current.dpad.right.wasPressedThisFrame);
+        /// <summary>The car put down with G, switched off, and picked back up (ItemHotbar).</summary>
+        public bool Discard(){if(Charges==0)return false;Charges--;return true;}
+        public bool Restore(){if(Charges>=Capacity)return false;Charges++;return true;}
+        // Letting go is the same button that set it off: left click, or the pad's right trigger.
+        static bool Pressed=>(Mouse.current!=null&&Mouse.current.leftButton.wasPressedThisFrame)||
+            (Gamepad.current!=null&&Gamepad.current.rightTrigger.wasPressedThisFrame);
+        int begunFrame=-1;
 
         void Update()
         {
-            if(!Driving){if(Pressed)Begin();return;}
+            // Set off from the hotbar (ItemHotbar), never by a key of its own.
+            if(!Driving)return;
             var game=GameManager.Instance;
             if(Car==null){Stop("He's stamped your car flat!");return;}
             if(game==null||!game.IsPlaying||ComicDialogue.IsActive){Stop(null);return;}
             // Something else may hand the controls back (the library shadow letting go): they stay with the car.
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             if(Time.timeScale<=0||PauseMenu.IsOpen)return;
-            if(Pressed){Stop("You've let go of the controller.");return;}
+            if(Pressed&&Time.frameCount!=begunFrame){Stop("You've let go of the controller.");return;}
             Battery-=Time.deltaTime;
             if(Battery<=0){Stop("The car's battery is flat.");return;}
             Drive();
@@ -65,7 +71,7 @@ namespace Confiscated
             var game=GameManager.Instance;
             if(Driving||player==null||player.ViewCamera==null||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0||
                 Cursor.lockState!=CursorLockMode.Locked||game==null||!game.IsPlaying)return false;
-            if(Charges==0)return false;
+            if(Charges==0){HudController.Instance?.SetStatus("No RC car. It only had the one run in it.",3);return false;}
             if(movement!=null&&(movement.Crouch>0||movement.MovementLocked||movement.LookLocked))
             {HudController.Instance?.SetStatus("Stand up to use the controller.",2);return false;}
             Vector3 forward=player.ViewCamera.transform.forward;forward.y=0;
@@ -92,7 +98,7 @@ namespace Confiscated
             // Heard in the hand, not in the room: the ears stay with the body, which is the point.
             motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;motor.volume=.3f;motor.Play();
 
-            Charges--;Driving=true;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
+            Charges--;Driving=true;begunFrame=Time.frameCount;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             ContextualControlHints.Used(ContextualControlHints.Action.Car);
             HudController.Instance?.SetPrompt(null);
@@ -234,9 +240,9 @@ namespace Confiscated
             }
             label=Words("Seconds",meter,new Vector2(1,.5f),new Vector2(0,.5f),new Vector2(18,0),new Vector2(90,40),30,TextAnchor.MiddleLeft);
             warning=Words("Spotted",all,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(0,130),new Vector2(1100,60),40,TextAnchor.MiddleCenter);
-            warning.text="HE'S SEEN YOU!  Press 4 and run!";warning.gameObject.SetActive(false);
+            warning.text="HE'S SEEN YOU!  Left click and run!";warning.gameObject.SetActive(false);
             // What the keys do, bottom centre.
-            var keys=KeyCapHints.Row(all,36,22,Chalk,("WASD","drive"),("4","let go"));
+            var keys=KeyCapHints.Row(all,36,22,Chalk,("WASD","drive"),("LMB","let go"));
             keys.anchorMin=keys.anchorMax=keys.pivot=new Vector2(.5f,0);keys.anchoredPosition=new Vector2(0,96);
             var fit=keys.gameObject.AddComponent<ContentSizeFitter>();fit.horizontalFit=fit.verticalFit=ContentSizeFitter.FitMode.PreferredSize;
             foreach(var t in keys.GetComponentsInChildren<Text>()){if(t.name=="Letter")continue;Shadowed(t);}

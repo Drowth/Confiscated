@@ -7,7 +7,7 @@ namespace Confiscated
 {
     /// <summary>
     /// Full game only (streamer feedback, 2026-12-09): big key prompts under the crosshair. The first time a usable item
-    /// turns up it says which key uses it, until the player has used it; while the caretaker is chasing it says hold SPACE
+    /// turns up it says which number picks it and what a left click then does, until the player has used it; while the caretaker is chasing it says hold SPACE
     /// to look behind, until the player has done that in two chases. Lives on the player, added by PlayerInventory.
     /// </summary>
     public sealed class ControlCallouts : MonoBehaviour
@@ -39,11 +39,11 @@ namespace Confiscated
             if(glue==null)glue=GetComponent<GlueDeployer>();
             if(ball==null)ball=GetComponent<BallThrower>();
             if(car==null)car=GetComponent<RcCarDriver>();
-            Introduce(0,torch!=null&&torch.HasTorch,"T","switch your torch on and off. Hold it to put the torch away",ContextualControlHints.Action.Torch);
-            Introduce(1,decoy!=null&&decoy.Charges>0,"1 RMB","drop the wind-up duck. Its quacking draws the caretaker away",ContextualControlHints.Action.Toy);
-            Introduce(2,glue!=null&&glue.Charges>0,"2 G","glue the corridor behind you",ContextualControlHints.Action.Glue);
-            Introduce(3,ball!=null&&ball.Charges>0,"3","throw the ball. He'll chase it wherever it bounces",ContextualControlHints.Action.Ball);
-            Introduce(4,car!=null&&car.Charges>0,"4","drive the RC car. He'll follow it, but you're left standing there",ContextualControlHints.Action.Car);
+            Introduce(0,torch!=null&&torch.HasTorch,"5","picks your torch. Left click switches it on and off",ContextualControlHints.Action.Torch);
+            Introduce(1,decoy!=null&&decoy.Charges>0,"1","picks the wind-up duck. Left click drops it, and its quacking draws the caretaker away",ContextualControlHints.Action.Toy);
+            Introduce(2,glue!=null&&glue.Charges>0,"2","picks the glue. Left click glues the corridor behind you",ContextualControlHints.Action.Glue);
+            Introduce(3,ball!=null&&ball.Charges>0,"3","picks the ball. Left click throws it, and he'll chase it wherever it bounces",ContextualControlHints.Action.Ball);
+            Introduce(4,car!=null&&car.Charges>0,"4","picks the RC car. Left click drives it. He'll follow it, but you're left standing there",ContextualControlHints.Action.Car);
 
             // Look back: every chase until the player has used it in two of them.
             var run=SchoolRunController.Instance;
@@ -63,7 +63,7 @@ namespace Confiscated
                 if(current!=null){keys=current.keys;text=current.text;if(visible)current.left-=Time.deltaTime;}
                 // Holding the torch but never had it on: say how, until it's been switched on once.
                 torchLit|=torch!=null&&torch.IsOn;
-                if(current==null&&!torchLit&&torch!=null&&torch.InHand&&!torch.Flat){keys="T";text="switch your torch on";}
+                if(current==null&&!torchLit&&torch!=null&&torch.InHand&&!torch.Flat){keys="LMB";text="switch your torch on";}
             }
             if(keys!=null&&(keys!=shownKeys||text!=shownText))Show(keys,text);
             float target=visible&&keys!=null?1:0;
