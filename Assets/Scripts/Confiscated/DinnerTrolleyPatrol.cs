@@ -158,6 +158,7 @@ namespace Confiscated
                 if(movement!=null&&!movement.IsFallen)
                 {
                     movement.KnockDown(direction);Collisions++;
+                    if(!DemoBuild.On)TrolleyWheels.Crash(transform.position);
                     NoiseEvents.Emit(transform.position,28,"trolley collision");
                     Apologise();
                 }
