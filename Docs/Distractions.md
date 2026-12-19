@@ -25,8 +25,12 @@ Neither exists in the demo: the components are only added when `DemoBuild.On` is
 
 ## Pickups
 
-Put out in code at the start of a run (`Distractions.SpawnPickups`), so `SchoolLayout.unity` is not touched: two balls and
-one car, each beside one of the spare wind-up ducks, on the same desk where there's room and on the floor by it otherwise.
+Put out in code at the start of a run (`Distractions.SpawnPickups`), so `SchoolLayout.unity` is not touched:
+
+- Balls beside the ducks on the Art Room and Classroom 8 teacher's desks (on the desk where there's room, else the floor by it).
+- The RC car on Classroom 4's teacher's desk, in place of that room's duck. That duck is moved, in code and in the
+  full game only, to the floor of a dead end in the library maze (`Alcove 9,7`). The demo keeps it in Classroom 4.
+
 To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pickup spot 2` or `RC car pickup spot`.
 
 ## Art and sound, all optional, picked up by name

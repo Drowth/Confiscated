@@ -137,19 +137,33 @@ namespace Confiscated
         // ------------------------------------------------------------------ pickups
 
         /// <summary>
-        /// Two balls and one car, each beside one of the spare wind-up ducks (on the same desk where there's room, otherwise
-        /// on the floor by it). An object in the scene named "Ball pickup spot", "Ball pickup spot 2" or "RC car pickup spot"
-        /// moves that pickup to wherever it has been put.
+        /// Two balls beside spare wind-up ducks (on the same desk where there's room, otherwise on the floor by it), and the
+        /// car on Classroom 4's teacher's desk in place of that room's duck, which waits in a dead end of the library maze
+        /// instead. An object in the scene named "Ball pickup spot", "Ball pickup spot 2" or "RC car pickup spot" moves that
+        /// pickup to wherever it has been put (and leaves Classroom 4's duck where it is).
         /// </summary>
         public static void SpawnPickups()
         {
             if(DemoBuild.On||SchoolRunController.Instance==null||Object.FindFirstObjectByType<DistractionPickup>()!=null)return;
             var ducks=Object.FindObjectsByType<DecoyPickup>(FindObjectsSortMode.None);
-            // Art Room teacher's desk, where the glue used to stand; the two spare ducks further up the school.
-            Make("Bouncy ball - beside the Art Room duck",false,Spot("Ball pickup spot",ducks,new Vector3(-5.17f,.92f,29.5f),new Vector2(.63f,0)));
-            Make("Bouncy ball - beside a spare duck",false,Spot("Ball pickup spot 2",ducks,new Vector3(8.11f,.92f,97.51f),new Vector2(.45f,0)));
-            Make("RC car - beside a spare duck",true,Spot("RC car pickup spot",ducks,new Vector3(24.39f,.92f,97.89f),new Vector2(.5f,0)));
+            // Art Room teacher's desk, where the glue used to stand, and Classroom 8's.
+            Make("Bouncy ball - Art Room",false,Spot("Ball pickup spot",ducks,new Vector3(-5.17f,.92f,29.5f),new Vector2(.63f,0)));
+            Make("Bouncy ball - Classroom 8",false,Spot("Ball pickup spot 2",ducks,new Vector3(8.11f,.92f,97.51f),new Vector2(.45f,0)));
+            Vector3 classroom4=new Vector3(24.39f,.92f,97.89f);
+            DecoyPickup duck=null;
+            foreach(var d in ducks)if((d.transform.position-classroom4).sqrMagnitude<4)duck=d;
+            var alcove=GameObject.Find(MazeDuckAlcove);
+            if(GameObject.Find("RC car pickup spot")==null&&duck!=null&&alcove!=null)
+            {
+                // Done here, not in the scene, so the demo (library locked) keeps its duck in Classroom 4.
+                Vector3 desk=duck.transform.position;
+                duck.transform.position=alcove.transform.position;duck.name="Wind-up decoy - library maze";
+                Make("RC car - Classroom 4",true,desk);
+            }
+            else Make("RC car - Classroom 4",true,Spot("RC car pickup spot",ducks,classroom4,new Vector2(.5f,0)));
         }
+        /// <summary>The dead end of the library maze (one of the shadow's alcoves, far from the glue) where Classroom 4's duck goes.</summary>
+        const string MazeDuckAlcove="Alcove 9,7";
         static Vector3 Spot(string named,DecoyPickup[] ducks,Vector3 near,Vector2 first)
         {
             var placed=GameObject.Find(named);if(placed!=null)return placed.transform.position;
