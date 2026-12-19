@@ -28,7 +28,7 @@ namespace Confiscated
         public float Battery {get;private set;}
         public GameObject Car {get;private set;}
         PlayerInteractor player;FirstPersonController movement;
-        Camera carCamera;AudioSource motor;
+        Camera carCamera;AudioSource motor,starter;
         float speed,nextLure,lastBump;bool announced;
         GameObject hud;RectTransform fill;Image fillImage;Text label,warning;bool artFill;
 
@@ -99,6 +99,9 @@ namespace Confiscated
             seat.tag="MainCamera";view.enabled=false;carCamera.enabled=true;
             // Heard in the hand, not in the room: the ears stay with the body, which is the point.
             motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;motor.volume=.3f;motor.Play();
+            // The motor spinning up as he thumbs the stick; the loop carries on underneath it.
+            var start=Resources.Load<AudioClip>("Audio/RCCarStart");
+            if(start!=null){starter=SchoolAudio.Create(Car);starter.clip=start;starter.loop=false;starter.spatialBlend=0;starter.volume=.6f;starter.Play();}
 
             HuntVhsEffect.CarView=TapeLook;
             Charges--;Driving=true;begunFrame=Time.frameCount;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
@@ -130,6 +133,7 @@ namespace Confiscated
             }
             if(movement!=null)movement.MovementLocked=movement.LookLocked=false;
             if(motor!=null)motor.Stop();
+            if(starter!=null)starter.Stop();
             if(Car!=null)Destroy(Car,WreckSeconds);
             if(hud!=null)hud.SetActive(false);
             if(status!=null)HudController.Instance?.SetStatus(status,3);

@@ -46,6 +46,7 @@ To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pi
 | Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
 | Bounce | `Assets/Resources/Audio/BallBounce1.wav`, `2`, `3` (recorded; one is picked per bounce, never the same twice running) | the stand-in thud |
 | Motor loop | `Assets/Resources/Audio/RCCarMotor.mp3` | a generated buzz |
+| Engine start | `Assets/Resources/Audio/RCCarStart.wav` (once as the drive begins, over the loop) | nothing |
 
 After adding either FBX, run `Confiscated > Items > Install Distraction Models`. It builds
 `Resources/Distractions/P_Ball` and `P_RCCar` and touches no scene. It finds the car's nose from its shape (the roll
