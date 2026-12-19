@@ -62,6 +62,9 @@ namespace Confiscated
         {
             if (Time.unscaledTime < nextUpdate) return;
             nextUpdate = Time.unscaledTime + .3f;
+            // Full game: ShadowLightBudget picks which fixtures cast. Two pickers switching the same lights on and off meant
+            // extra point-light shadow maps for a frame at a time, which is what overflowed the shadow atlas.
+            if (ShadowLightBudget.Running && !DemoBuild.On) return;
             // A paused game (dialogue, menus) hides the cost of one safety rescan.
             if (Time.timeScale > 0) scannedThisPause = false;
             else if (!scannedThisPause) { scannedThisPause = true; dirty = true; }
