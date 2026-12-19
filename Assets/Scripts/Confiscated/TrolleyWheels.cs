@@ -4,12 +4,18 @@ namespace Confiscated
     /// <summary>
     /// Full game only: the dinner lady's trolley is heard rolling. A looping wheel recording (Resources/Audio/DinnerTrolleyWheels)
     /// plays from the trolley while it is actually moving, a little faster and louder when she is pushing hard, and
-    /// fades out when it stops. Added by <see cref="DinnerTrolleyPatrol"/> at Start, so the scene is not touched.
+    /// fades out when it stops. Running into the player plays a crash (DinnerTrolleyCrash). Added by <see cref="DinnerTrolleyPatrol"/> at Start, so the scene is not touched.
     /// </summary>
     public sealed class TrolleyWheels : MonoBehaviour
     {
         const float FullSpeed=2.7f,Loudness=.8f;
         AudioSource wheels;Vector3 last;float level;
+        /// <summary>The trolley running into the player: the recorded crash (Resources/Audio/DinnerTrolleyCrash), if there is one.</summary>
+        public static void Crash(Vector3 at)
+        {
+            var clip=Resources.Load<AudioClip>("Audio/DinnerTrolleyCrash");
+            if(clip!=null)TempAudio.PlayAt(clip,at,1f);
+        }
         void Start()
         {
             var clip=Resources.Load<AudioClip>("Audio/DinnerTrolleyWheels");
