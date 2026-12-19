@@ -19,6 +19,8 @@ namespace Confiscated
         public const int Capacity=1;
         public const float BatterySeconds=20,HearingRange=16;
         const float TopSpeed=5.5f,ReverseSpeed=2.4f,Acceleration=9,TurnDegrees=150,WreckSeconds=30;
+        /// <summary>How strongly the chase's VHS tape look lies over the car's view (the chase itself is .28). F8 scales or removes it.</summary>
+        const float TapeLook=.3f;
         static readonly Color Paper=new(.94f,.91f,.79f),Ink=new(.08f,.12f,.1f),Chalk=new(.93f,.91f,.78f),Charge=new(.86f,.68f,.2f),Low=new(.72f,.2f,.16f);
         static RcCarDriver instance;
         public int Charges {get;private set;}
@@ -98,6 +100,7 @@ namespace Confiscated
             // Heard in the hand, not in the room: the ears stay with the body, which is the point.
             motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;motor.volume=.3f;motor.Play();
 
+            HuntVhsEffect.CarView=TapeLook;
             Charges--;Driving=true;begunFrame=Time.frameCount;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             ContextualControlHints.Used(ContextualControlHints.Action.Car);
@@ -117,7 +120,7 @@ namespace Confiscated
         void Stop(string status)
         {
             if(!Driving)return;
-            Driving=false;
+            Driving=false;HuntVhsEffect.CarView=0;
             if(carCamera!=null)Destroy(carCamera.gameObject);
             carCamera=null;
             if(player!=null)
