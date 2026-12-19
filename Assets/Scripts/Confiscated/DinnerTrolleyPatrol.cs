@@ -54,6 +54,7 @@ namespace Confiscated
         void Start()
         {
             start=transform.position;heading=(end-start).normalized;
+            if(!DemoBuild.On&&GetComponent<TrolleyWheels>()==null)gameObject.AddComponent<TrolleyWheels>(); // full game: her trolley is heard rolling
             patrolEnd=ClearPoint(end,heading,patrolExtension);
             start=ClearPoint(start,-heading,patrolExtension);
             waitUntil=Time.time+3;
