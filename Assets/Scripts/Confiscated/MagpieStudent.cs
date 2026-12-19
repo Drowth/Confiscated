@@ -287,6 +287,13 @@ namespace Confiscated
             Say("MagpieStuck","Eurgh! It's all sticky!",2.5f);
         }
 
+        /// <summary>The photographer's flash: rooted where she stands like the staff are. Carrying something, she can be tagged.</summary>
+        public void Dazzle(float seconds)
+        {
+            if(phase==Phase.Away)return;
+            stuckUntil=Mathf.Max(stuckUntil,Time.time+seconds);
+            Say("MagpieMyEyes","Ahhh! I can't see!",2.5f);
+        }
         void Say(string clipName,string line,float seconds)
         {
             if(!clips.TryGetValue(clipName,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+clipName);clips[clipName]=clip;}
