@@ -26,6 +26,7 @@ A pupil who steals from the player, and the one threat that is chased rather tha
 - A duck, a thrown ball or the RC car within 12 m pulls her to it for 6 s (the same `ClockworkDecoy` events staff
   hear), unless she is already carrying something.
 - The glue holds her for four seconds and is used up (`GluePuddle.Spend`). Stuck while carrying, she can be tagged.
+- The photographer's flash roots her for as long as it roots staff (`MagpieStudent.Dazzle`): "Ahhh! I can't see!"
 - She won't snatch from a pupil on the floor or held to the spot (the chatterbox, the RC car view): she waits.
 - Chat's X-ray specs point at the nest instead of the empty box (`PickupEsp`).
 
@@ -38,5 +39,5 @@ A pupil who steals from the player, and the one threat that is chased rather tha
 - Art, all in `Assets/Resources/Art/`: `MagpieWalk.png` and `MagpieRearWalk.png` (two walk cells side by side, same
   layout as `CopycatWalk.png`), `MagpieNest.png` (without it a cardboard box stand-in with a KEEP OUT sign is built).
 - Voice, optional mono mp3 in `Assets/Resources/Audio/`: `MagpieRhyme` (loop), `MagpieShiny`, `MagpieFindersKeepers`,
-  `MagpieLosersWeepers`, `MagpieGiveBack`, `MagpieAww`, `MagpieNothing`, `MagpieToy`, `MagpieStuck`. Without a clip
+  `MagpieLosersWeepers`, `MagpieGiveBack`, `MagpieAww`, `MagpieNothing`, `MagpieToy`, `MagpieStuck`, `MagpieMyEyes`. Without a clip
   the line is a subtitle only.

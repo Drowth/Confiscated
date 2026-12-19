@@ -175,6 +175,7 @@ namespace Confiscated
             var lady=FindAnyObjectByType<DinnerTrolleyPatrol>();if(lady!=null&&lady.isActiveAndEnabled&&InFrame(lady.transform,1.7f)){StaffDazzled++;lady.Dazzle(flashStallSeconds);}
             var coach=FindAnyObjectByType<PeCoach>();if(coach!=null&&coach.isActiveAndEnabled&&!coach.Paused&&InFrame(coach.transform,1.7f)){StaffDazzled++;coach.Dazzle(flashStallSeconds);}
             var chatter=FindAnyObjectByType<ChatterboxStudent>();if(chatter!=null&&chatter.isActiveAndEnabled&&InFrame(chatter.transform,1.4f)){StaffDazzled++;chatter.Dazzle(flashStallSeconds);}
+            var magpie=FindAnyObjectByType<MagpieStudent>();if(magpie!=null&&magpie.isActiveAndEnabled&&magpie.Current!=MagpieStudent.Phase.Away&&InFrame(magpie.transform,1.4f)){StaffDazzled++;magpie.Dazzle(flashStallSeconds);}
             // The pupil still in front of him is in the photo; only eyes that were on the camera get the white-out.
             if(!InFrame(player.transform,head)){Say(whereDidHeGo);HudController.Instance?.SetBark("Photographer: Oh. Where did he go?",2f);return;}
             PlayerPhotos++;
