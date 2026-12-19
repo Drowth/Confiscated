@@ -388,7 +388,7 @@ namespace Confiscated
             {
                 var picture=GameObject.CreatePrimitive(PrimitiveType.Quad);picture.name="Nest artwork";picture.transform.SetParent(root.transform,false);
                 Destroy(picture.GetComponent<Collider>());
-                picture.transform.localPosition=new Vector3(0,.5f,0);picture.transform.localScale=new Vector3(1,1,1);
+                picture.transform.localPosition=new Vector3(0,.5f,.1f); // a touch out from the wall: the cutout turns to face the camerapicture.transform.localScale=new Vector3(1,1,1);
                 var m=new Material(shader){name="Magpie nest (runtime)"};m.SetTexture("_BaseMap",art);m.SetFloat("_Cutoff",.35f);
                 var r=picture.GetComponent<MeshRenderer>();r.sharedMaterial=m;r.shadowCastingMode=ShadowCastingMode.Off;
             }
