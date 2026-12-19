@@ -15,7 +15,7 @@ namespace Confiscated
     /// </summary>
     public sealed class TwitchChaos : MonoBehaviour
     {
-        public enum Effect { Noise, TellTale, Flicker, WetFloor, GlueFeet, Teleport, Detention, TeaBreak, SugarRush, Flash }
+        public enum Effect { Noise, TellTale, Flicker, WetFloor, GlueFeet, Teleport, Detention, TeaBreak, SugarRush, Flash, Esp }
         public float firstVoteDelay=25,voteInterval=45,voteSeconds=20,resultSeconds=5;
 
         public static TwitchChaos Instance {get;private set;}
@@ -63,9 +63,10 @@ namespace Confiscated
             Effect.Detention=>"DETENTION!",
             Effect.TeaBreak=>"Caretaker's tea break",
             Effect.Flash=>"Flash the caretaker",
+            Effect.Esp=>"X-ray specs",
             _=>"Sugar rush",
         };
-        public static bool Helpful(Effect e)=>e==Effect.TeaBreak||e==Effect.SugarRush||e==Effect.Flash;
+        public static bool Helpful(Effect e)=>e==Effect.TeaBreak||e==Effect.SugarRush||e==Effect.Flash||e==Effect.Esp;
         /// <summary>The streamer's per-vote switches (Twitch setup, Chat votes). Saved in PlayerPrefs; everything starts on. Full game only.</summary>
         public static bool Allowed(Effect e)=>DemoBuild.On||PlayerPrefs.GetInt(AllowKey(e),1)==1;
         public static void SetAllowed(Effect e,bool on){PlayerPrefs.SetInt(AllowKey(e),on?1:0);PlayerPrefs.Save();}
@@ -73,6 +74,8 @@ namespace Confiscated
         public static readonly Effect[] All=(Effect[])System.Enum.GetValues(typeof(Effect));
         [Tooltip("Chance a vote (from the third on) offers detention: a trip to Miss Tenison's room (the demo also takes back the latest belonging).")]
         public float detentionChance=.3f;
+        [Tooltip("Seconds the X-ray specs vote marks the remaining belongings through the walls.")]
+        public float espSeconds=20;
 
         void Awake(){Instance=this;NextVoteIn=firstVoteDelay;}
         void OnEnable()=>TwitchChat.Received+=OnChat;
@@ -127,6 +130,8 @@ namespace Confiscated
             {
                 if(run!=null&&run.caretaker!=null&&run.caretaker.Current!=CaretakerAI.State.Frozen&&!run.caretaker.IsGlued){list.Add(Effect.TeaBreak);if(!DemoBuild.On)list.Add(Effect.Flash);}
                 list.Add(Effect.SugarRush);
+                // Only worth offering while there is still something to find. Never in the demo.
+                if(PickupEsp.Available()>0)list.Add(Effect.Esp);
             }
             list.RemoveAll(e=>!Allowed(e));
             return list;
@@ -216,6 +221,8 @@ namespace Confiscated
                 case Effect.SugarRush:
                     player.GetComponent<FirstPersonController>()?.SugarRush(8);
                     hud?.SetBark(who+" slipped you a fizzy drink. Sugar rush! Sprint all you like.",3.5f);break;
+                case Effect.Esp:
+                    hud?.SetBark(PickupEsp.Show(espSeconds)>0?who+" lent you their X-ray specs. Your stuff shows through the walls!":who+" lent you their X-ray specs. Nothing left to find.",3.5f);break;
                 case Effect.GlueFeet:
                     player.GetComponent<FirstPersonController>()?.GlueFeet(3);
                     hud?.SetBark(who+" glued your shoes to the floor!",3);break;
@@ -340,7 +347,7 @@ namespace Confiscated
             }
         }
 
-        GameObject HudCanvas()
+        public GameObject HudCanvas()
         {
             if(canvasRoot!=null)return canvasRoot;
             canvasRoot=new GameObject("Twitch chaos canvas",typeof(Canvas),typeof(CanvasScaler));
