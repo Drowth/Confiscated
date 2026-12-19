@@ -64,6 +64,7 @@ namespace Confiscated
             if(classroomDoor!=null){oldDoorEnabled=classroomDoor.enabled;doorClosed=classroomDoor.hinge.localRotation;classroomDoor.enabled=false;}
             Build();SpawnBackgroundWalker();active=true;startTime=Time.unscaledTime;Time.timeScale=0;
             if(titleMusic!=null){musicSource.clip=titleMusic;musicSource.Play();}
+            TitleAmbience.Begin();
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             EventSystem.current?.SetSelectedGameObject(startButton.gameObject);
             RenderShot(0,0);
@@ -191,6 +192,7 @@ namespace Confiscated
         {
             if(!active)return;active=false;Restore();canvas.gameObject.SetActive(false);
             if(musicSource!=null)musicSource.Stop();
+            TitleAmbience.DayStarts();
             game.BeginSchoolDay();
         }
         void OnDisable(){SteamLeaderboard.Changed-=RedrawBoard;if(creditsOpen){creditsOpen=false;RestoreCreditsProps();}if(active){active=false;Restore();if(canvas!=null)canvas.gameObject.SetActive(false);}if(musicSource!=null)musicSource.Stop();}

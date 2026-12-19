@@ -50,7 +50,7 @@ namespace Confiscated
             // Mr Reed (the lesson teacher and, from three items, the second hunter) is one object; give him footsteps.
             if (secondStaff != null && secondStaff.GetComponent<StaffFootsteps>() == null)
                 secondStaff.gameObject.AddComponent<StaffFootsteps>();
-            CopycatStudent.Install(this);SatchelPickup.Install(this);MagpieStudent.Install(this);
+            CopycatStudent.Install(this);SatchelPickup.Install(this);MagpieStudent.Install(this);ClockTicking.Install();
             cartColliders = trolley != null ? trolley.GetComponentsInChildren<Collider>() : new Collider[0];
         }
         void OnDestroy() { if (Instance == this) Instance = null; }
