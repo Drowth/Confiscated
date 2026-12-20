@@ -24,7 +24,7 @@ namespace Confiscated
             ["Caretaker: This area is out of bounds, Smith. Come with me."]=new("Caretaker","This area's out of bounds, even in a power cut. Come here, Smith.","CaretakerBounds"),
             ["Dinner lady: Mind out, love."]=new("Dinner lady","Mind the trolley, love. I can barely see where I'm going.","DinnerLadyMindOut"),
             ["Dinner lady: Caretaker, there's a student out of class!"]=new("Dinner lady","Caretaker! Smith's sneaking about in the dark!", "DinnerLadyTellTale"),
-            ["Miss D Tenison: "+DetentionBlackboard.Introduction]=new("Miss D Tenison","A power cut is no excuse, Smith. Clear all three blackboards, then clap the rubbers clean at the cleaning station.","TenisonBoards"),
+            ["Miss D Tenison: "+DetentionBlackboard.Introduction]=new("Miss D Tenison","A power cut is no excuse, Smith. Clear all three blackboards, then clap the rubbers clean. I want them the cleanest they've ever been!","TenisonBoards"),
             ["Miss D Tenison: Three clean boards and two clean rubbers, Smith."]=new("Miss D Tenison","Three clean boards and two clean rubbers. I'll check them when the lights come back, Smith.","TenisonReminder"),
             ["Miss D Tenison: That will do, Master Smith. You may leave."]=new("Miss D Tenison","That will do, Master Smith. You may leave. Watch your step in the corridor.","TenisonLeave"),
             ["Miss D Tenison: This is detention. I would rather not see you here again."]=new("Miss D Tenison","This is detention, Smith. The lights may be out, but the rules still apply.","TenisonRules")
