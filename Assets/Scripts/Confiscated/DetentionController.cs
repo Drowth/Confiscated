@@ -31,10 +31,10 @@ namespace Confiscated
         public void RefreshTask()
         {
             HudController.Instance?.SetObjective(BoardsCleared==3?
-                "DETENTION - CLEAN THE RUBBERS\nAll three boards are clear. Use the cleaning station.\nPull the rubbers apart, then drag them together to clap out the dust.":
+                "DETENTION - CLEAN THE RUBBERS\nAll three boards are clear. Now clap the rubbers clean.\nPull the rubbers apart, then drag them together to clap out the dust.":
                 "DETENTION - CLEAR THREE BLACKBOARDS\n"+BoardsCleared+" / 3 clean. Look at a board and press F.\nHold left mouse and rub away the prewritten lines.");
         }
-        public void BoardCleared(){RefreshTask();HudController.Instance?.SetStatus(BoardsCleared==3?"Three boards spotless. Now clap the rubbers clean at the cleaning station.":"Blackboard cleared! "+BoardsCleared+" / 3 done.",5);}
+        public void BoardCleared(){RefreshTask();HudController.Instance?.SetStatus(BoardsCleared==3?"Three boards spotless. Now clap the rubbers clean.":"Blackboard cleared! "+BoardsCleared+" / 3 done.",5);}
         public void Sit(DetentionSeat seat)
         {
             if(Active)HudController.Instance?.SetStatus("Miss D Tenison: Three clean boards and two clean rubbers, Smith.",6f);

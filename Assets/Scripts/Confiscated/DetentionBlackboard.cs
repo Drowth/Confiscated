@@ -17,8 +17,8 @@ namespace Confiscated
         public ErasableChalk Ink {get;private set;}
         public ChalkDust Dust {get;private set;}
         public RectTransform Surface=>surface;
-        public const string Introduction="Clear all three blackboards, Smith. Then clap the rubbers clean at the cleaning station. After that, you may leave.";
-        public string TeacherInstruction=>detention!=null&&detention.BoardsCleared==3?"All three boards are clear. Clap the rubbers clean at the cleaning station.":Introduction;
+        public const string Introduction="Clear all three blackboards, Smith. Then clap the rubbers clean. After that, you may leave.";
+        public string TeacherInstruction=>detention!=null&&detention.BoardsCleared==3?"All three boards are clear. Now clap the rubbers clean.":Introduction;
         Canvas modal,world;
         Canvas hudCanvas;
         bool hudWasEnabled;
