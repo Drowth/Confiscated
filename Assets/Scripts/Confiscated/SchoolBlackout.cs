@@ -35,7 +35,7 @@ namespace Confiscated
                 var originals=r.sharedMaterials;Material[] changed=null;
                 for(int i=0;i<originals.Length;i++)
                 {
-                    var m=originals[i];if(m==null)continue;
+                    var m=originals[i];if(m==null||NightOutside.Keeps(m))continue;
                     bool unlit=m.shader.name=="Universal Render Pipeline/Unlit"||m.shader.name=="Confiscated/Pencil Scenery";
                     bool emission=m.HasProperty("_EmissionColor")&&m.GetColor("_EmissionColor").maxColorComponent>0;
                     if(!unlit&&!emission)continue;
@@ -56,7 +56,9 @@ namespace Confiscated
                 if(changed!=null){surfaces.Add((r,originals));r.sharedMaterials=changed;}
             }
             LightmapSettings.lightmaps=System.Array.Empty<LightmapData>();
-            if(view!=null){view.clearFlags=CameraClearFlags.SolidColor;view.backgroundColor=new Color(.015f,.024f,.045f);}
+            // The full game keeps the sky and turns it to night with the garden (NightOutside).
+            if(NightOutside.On)NightOutside.Begin();
+            else if(view!=null){view.clearFlags=CameraClearFlags.SolidColor;view.backgroundColor=new Color(.015f,.024f,.045f);}
             SetPower(0);
         }
 
@@ -75,7 +77,7 @@ namespace Confiscated
 
         public void End()
         {
-            if(!Active)return;Active=false;
+            if(!Active)return;Active=false;NightOutside.End();
             foreach(var e in lights)if(e.light!=null){e.light.intensity=e.intensity;e.light.enabled=e.enabled;}
             foreach(var e in surfaces)if(e.renderer!=null)e.renderer.sharedMaterials=e.materials;
             foreach(var m in copies)if(m!=null)Object.Destroy(m);

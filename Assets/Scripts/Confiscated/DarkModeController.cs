@@ -89,7 +89,9 @@ namespace Confiscated
             ambientIntensity=RenderSettings.ambientIntensity;reflection=RenderSettings.reflectionIntensity;fog=RenderSettings.fog;
             lightmaps=LightmapSettings.lightmaps;LightmapSettings.lightmaps=System.Array.Empty<LightmapData>();
             clearFlags=player.ViewCamera.clearFlags;background=player.ViewCamera.backgroundColor;
-            player.ViewCamera.clearFlags=CameraClearFlags.SolidColor;player.ViewCamera.backgroundColor=new Color(.015f,.024f,.045f);
+            // The full game keeps the sky: it turns to night with the garden (NightOutside), so the windows look out on something.
+            if(NightOutside.On)NightOutside.Begin();
+            else{player.ViewCamera.clearFlags=CameraClearFlags.SolidColor;player.ViewCamera.backgroundColor=new Color(.015f,.024f,.045f);}
             foreach(var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 // The secret isolation room's bulb is the one light the outage leaves burning.
                 if(!l.transform.IsChildOf(player.transform)&&l.GetComponentInParent<IsolationRoom>()==null)lights.Add((l,l.intensity,l.enabled));
@@ -101,7 +103,7 @@ namespace Confiscated
                 var originals=r.sharedMaterials;var changed=(Material[])originals.Clone();bool replace=false;
                 for(int i=0;i<changed.Length;i++)
                 {
-                    var m=originals[i];if(m==null)continue;
+                    var m=originals[i];if(m==null||NightOutside.Keeps(m))continue;
                     bool unlit=m.shader.name=="Universal Render Pipeline/Unlit"||m.shader.name=="Confiscated/Pencil Scenery";
                     bool emission=m.HasProperty("_EmissionColor")&&m.GetColor("_EmissionColor").maxColorComponent>0;
                     if(!unlit&&!emission)continue;
@@ -188,6 +190,7 @@ namespace Confiscated
         {
             Shader.SetGlobalFloat("_SchoolDarkness",0);
             if(!captured)return;
+            NightOutside.End();
             foreach(var entry in lights)if(entry.light!=null){entry.light.intensity=entry.intensity;entry.light.enabled=entry.enabled;}
             foreach(var entry in surfaces)if(entry.renderer!=null)entry.renderer.sharedMaterials=entry.materials;
             foreach(var m in copies.Values)Destroy(m);
