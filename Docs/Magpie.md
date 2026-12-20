@@ -1,7 +1,7 @@
 # The Magpie (full game only)
 
 A pupil who steals from the player, and the one threat that is chased rather than run from. `MagpieStudent.cs`
-(`MagpieStudent`, `MagpieNest`). She does not exist in the demo: `MagpieStudent.Install` returns when `DemoBuild.On`.
+(`MagpieStudent`, `MagpieDrop`). She does not exist in the demo: `MagpieStudent.Install` returns when `DemoBuild.On`.
 
 ## What she does
 
@@ -11,11 +11,18 @@ A pupil who steals from the player, and the one threat that is chased rather tha
   0.9 s wind-up, then she runs at him at 3.5 m/s. A walk is 2.4 and a sprint is 4.0, so she catches a walker.
 - Reaching him (1.05 m) she takes his newest belonging, never the phone. With no belonging to take she takes a ball,
   then a duck, then a sweet. With nothing at all: "You've got nothing good." and she leaves him alone for 30 s.
-- "Finders keepers!" and she runs for her nest at 3.3 m/s. The snatch is a small noise (12 m) staff can hear.
-- Touch her (1.25 m) before she gets there and she hands it back, then sulks for 45 s.
-- If she gets there, or 45 s pass, it goes in the nest. F on the nest takes everything back. The nest glints while it holds
-  anything, and each thing in it turns slowly above it as its own 3D model (copied from the pickup; the ball and the
-  duck from their toy models; a gold block only for a sweet or a pickup with no mesh).
+- "Finders keepers!" and she keeps hold of it. There is no nest (removed 2026-12-20 at Lee's request): she runs to
+  whichever wander point is farthest from him at 3.3 m/s, picking a new one as he closes, and after 45 s she flags to
+  2.1 m/s. The snatch is a small noise (12 m) staff can hear.
+- While she has a belonging the objective slip reads "A pupil has your X. Hit her with a BALL and she'll drop it."
+- Hit her with a thrown ball that is still moving (within 0.5 m of her): "Ow! That hurt!" (`MagpieOw`, subtitle only
+  until recorded), the ball bounces off her, and the thing lands on the floor beside her as its own 3D model
+  (`MagpieDrop`, copied from the pickup; ball and duck from their toy models; a gold block for a sweet). F picks it up.
+  The objective slip reads "She dropped your X. Pick it up before she comes back."
+- She then runs away from him for 10 s (`Phase.Bolt`), goes back to her rounds, and snatches again if she sees him.
+- Touching her (1.25 m) still gets it handed straight back, and the photographer's flash makes her drop it.
+- A ball that hits her while she is running at him stops the attempt for 20 s.
+- If he is caught or sent to detention while she has it, she drops it where she is.
 - A stolen belonging comes off the checklist (`SchoolRunController.Snatch`), so the main entrance stays locked and
   the staff pressure drops a step until it's back (`HandBack`). Its CONFISCATED box stays empty.
 - Once all five are held she is gone (she is one of the faces at the windows).
@@ -29,18 +36,16 @@ A pupil who steals from the player, and the one threat that is chased rather tha
 - The glue holds her for four seconds and is used up (`GluePuddle.Spend`). Stuck while carrying, she can be tagged.
 - The photographer's flash roots her for as long as it roots staff (`MagpieStudent.Dazzle`): "Ahhh! I can't see!"
 - She won't snatch from a pupil on the floor or held to the spot (the chatterbox, the RC car view): she waits.
-- Chat's X-ray specs point at the nest instead of the empty box (`PickupEsp`).
+- Chat's X-ray specs point at anything she has dropped instead of the empty box (`PickupEsp`).
 
 ## Where things are
 
-- She and the nest are made in code from `SchoolRunController.Awake`; the scene is not touched.
-- The nest goes against the nearest wall to the patrol point farthest from where the player starts. To choose the
-  place, put an empty object named `Magpie nest spot` in the scene with its forward (blue arrow) pointing out from
-  the wall.
+- She is made in code from `SchoolRunController.Awake`; the scene is not touched.
 - Art, all in `Assets/Resources/Art/`: `MagpieWalk.png` and `MagpieRearWalk.png` (two walk cells side by side, same
-  layout as `CopycatWalk.png`), `MagpieNest.png` (without it a cardboard box stand-in with a KEEP OUT sign is built).
+  layout as `CopycatWalk.png`).
 - Voice, optional mono mp3 in `Assets/Resources/Audio/`: `MagpieRhyme` (loop), `MagpieShiny`, `MagpieFindersKeepers`,
   `MagpieLosersWeepers`, `MagpieGiveBack`, `MagpieAww`, `MagpieNothing`, `MagpieToy`, `MagpieStuck`, `MagpieMyEyes`. Without a clip
-  the line is a subtitle only.
+  the line is a subtitle only. `MagpieLosersWeepers` is no longer played (it was the line at the nest). `MagpieOw`
+  ("Ow! That hurt!") is wanted and not yet recorded.
 - Footsteps: `MagpieStep1`..`MagpieStep5.wav` (up to 8 are picked up), one played each time her run frame flips, only
-  while she is running at the player or away with something. She is silent on her feet while wandering.
+  while she is running at the player, away with something, or bolting after a hit. She is silent on her feet while wandering.

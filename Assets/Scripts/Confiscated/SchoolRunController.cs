@@ -167,7 +167,7 @@ namespace Confiscated
             foreach (var pickup in pickups) if (pickup != null && pickup.itemId == id) pickup.Restore();
             ApplyPressure(); return true;
         }
-        // Belongings the Magpie is carrying or keeps in her nest: off the list, but not back in their boxes.
+        // Belongings the Magpie is carrying or has dropped: off the list, but not back in their boxes.
         readonly HashSet<int> stolen = new HashSet<int>();
         public bool Stolen(int id) => stolen.Contains(id);
         /// <summary>The Magpie takes a recovered belonging (never the phone). <see cref="HandBack"/> returns it.</summary>
@@ -176,7 +176,7 @@ namespace Confiscated
             if (id == 0 || !Has(id)) return false;
             RecoveryOrder.Remove(id); stolen.Add(id); ApplyPressure(); return true;
         }
-        /// <summary>Tagged off the Magpie or taken out of her nest: recovered again, without the box's noise or pop-up.</summary>
+        /// <summary>Tagged off the Magpie or picked up where she dropped it: recovered again, without the box's noise or pop-up.</summary>
         public void HandBack(int id)
         {
             if (!stolen.Remove(id) || Has(id)) return;
@@ -277,7 +277,7 @@ namespace Confiscated
             if (!RoundStarted || GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
             string next;
             if (Count == 5) next = period.Player.HasPhone ? "Escape through the MAIN ENTRANCE." : "Retrieve your phone from your locker.";
-            else if (stolen.Count > 0) next = "The MAGPIE took something. Catch her, or look in her NEST.";
+            else if (stolen.Count > 0) next = MagpieStudent.Objective ?? "A pupil took something of yours. Hit her with a BALL and she'll drop it.";
             else if (!Has(0)) next = period.Player.GetComponent<PlayerInventory>().HasCarried(InventoryItemKind.OfficeKey)?"Use the OFFICE KEY. Recover your phone from the CONFISCATED box in the caretaker's office.":"Take the OFFICE KEY from the caretaker's trolley in DINING HALL.";
             else if (!CorridorDoorsReleased) next = "Press the BLUE DOORS button on the caretaker's workbench.";
             else if (!HasBoltCutters&&!Has(1)) next = "Take the BOLT CUTTERS from the table in EQUIPMENT.";
