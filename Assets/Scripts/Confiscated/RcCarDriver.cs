@@ -28,7 +28,7 @@ namespace Confiscated
         public float Battery {get;private set;}
         public GameObject Car {get;private set;}
         PlayerInteractor player;FirstPersonController movement;
-        Camera carCamera;AudioSource motor,starter;bool recorded;
+        Camera carCamera;AudioSource motor,starter;bool recorded;Light headlights;
         float speed,nextLure,lastBump;bool announced;
         GameObject hud;RectTransform fill;Image fillImage;Text label,warning;bool artFill;
 
