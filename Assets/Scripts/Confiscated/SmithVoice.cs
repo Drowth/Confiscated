@@ -21,7 +21,7 @@ namespace Confiscated
         };
         public const string CopycatLine="Someone else is in here... Who is she? She's hiding in the shelves?";
         public const string MaggieLine="That's Maggie. She nicks anything she can reach.";
-        public const string StuffLine="She's got my stuff! Hit her with a ball and she'll drop it.";
+        public const string StuffLine="She's got my stuff! What can I throw at her?";
         public const string NameTagLine="There's a name tag, but it's thick with dust. I know where this belongs.";
         static AudioSource source;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

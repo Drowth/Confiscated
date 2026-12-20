@@ -20,7 +20,7 @@ Without the file the line is text only, as before. The demo never plays them (`D
 | `SmithLegend` | That kid said if I see anything in here... stand still and turn my torch off. | Thought, first time in the library after the rumour |
 | `SmithSomeoneElse` | Someone else is in here... Who is she? She's hiding in the shelves? | Thought, the Copycat |
 | `SmithMaggie` | That's Maggie. She nicks anything she can reach. | Thought, first time she spots him |
-| `SmithStuff` | She's got my stuff! Hit her with a ball and she'll drop it. | Thought, when she takes something |
+| `SmithStuff` | She's got my stuff! What can I throw at her? | Thought, when she takes something |
 | `SmithNameTag` | There's a name tag, but it's thick with dust. I know where this belongs. | Thought, the satchel |
 
 A diary page waits for its recording to finish before it turns by itself; a key press still turns it early. The thought
