@@ -43,9 +43,11 @@ namespace Confiscated
                 var pickup=p;
                 into.Add(new Target{name=string.IsNullOrEmpty(p.itemName)?"BELONGING":p.itemName.ToUpperInvariant(),at=Centre(p.visual,p.transform),wanted=()=>pickup!=null&&run!=null&&!run.Has(pickup.itemId)&&!run.Stolen(pickup.itemId)});
             }
-            // What the Magpie got away with is in her nest, not in a box.
-            var nest=FindFirstObjectByType<MagpieNest>();
-            if(nest!=null&&nest.Count>0)into.Add(new Target{name="MAGPIE'S NEST",at=nest.transform.position+Vector3.up*.4f,wanted=()=>nest!=null&&nest.Count>0});
+            // What the Magpie has dropped lies where she dropped it, not in a box.
+            foreach(var d in MagpieDrop.Live)
+            {
+                var drop=d;into.Add(new Target{name=drop.Label.ToUpperInvariant(),at=drop.transform.position+Vector3.up*.4f,wanted=()=>drop!=null});
+            }
             // The tools only matter while the belonging they unlock is still shut away: cutters for the cage (1), key for the store (4).
             foreach(var t in FindObjectsByType<AccessToolPickup>(FindObjectsSortMode.None))
             {

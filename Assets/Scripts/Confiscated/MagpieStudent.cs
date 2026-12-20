@@ -8,15 +8,16 @@ namespace Confiscated
     /// <summary>
     /// Full game only (Docs/Magpie.md). A light-fingered pupil who wanders the corridors humming the magpie rhyme. She
     /// spots a pupil, calls "Ooh, shiny!" and runs at him; reaching him she snatches his newest belonging (never the
-    /// phone; a toy if that's all he has) and legs it to her nest. Every other threat is run from: she is run after.
-    /// Tag her before she gets there and she hands it back; otherwise it waits in the nest until it's fetched. She is
+    /// phone; a toy if that's all he has) and keeps hold of it, keeping away from him. Hit her with a thrown ball (or
+    /// catch her, or have the photographer's flash go off in her face) and she drops it on the floor, runs off for ten
+    /// seconds, then goes back to her rounds and will be after it again if she sees him. She is
     /// quicker than a walk and slower than a sprint, a duck, ball or RC car pulls her off him, glue holds her, and she
     /// won't follow into the library, a locker or under a desk. Put in by code, so the hand-built scene is not touched.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MagpieStudent : MonoBehaviour
     {
-        public enum Phase { Away, Wander, Spot, Approach, Flee, Admire }
+        public enum Phase { Away, Wander, Spot, Approach, Flee, Admire, Bolt }
         /// <summary>One thing she has taken: a belonging (recovery id 1-4) or a toy (an <see cref="Items"/> id).</summary>
         public struct Loot
         {
@@ -32,24 +33,34 @@ namespace Confiscated
                 }
             }
         }
-        public const float SpotRange=9f,SnatchReach=1.05f,TagReach=1.25f,WalkSpeed=1.5f,RunSpeed=3.5f,FleeSpeed=3.3f;
-        const float SpotSeconds=.9f,LoseSeconds=3.5f,GiveUpDistance=16f,ToyRange=12f,AdmireSeconds=6f,FleeSeconds=45f,TagGrace=.5f,WanderHalfAngle=110f;
+        public const float SpotRange=9f,SnatchReach=1.05f,TagReach=1.25f,WalkSpeed=1.5f,RunSpeed=3.5f,FleeSpeed=3.3f,TiredSpeed=2.1f;
+        const float BoltSeconds=10f,SpotSeconds=.9f,LoseSeconds=3.5f,GiveUpDistance=16f,ToyRange=12f,AdmireSeconds=6f,FleeSeconds=45f,TagGrace=.5f,WanderHalfAngle=110f;
         // Everywhere but the library floor (NavMesh area 3): that is the shadow's.
         const int Floor=~(1<<3);
         NavMeshAgent agent;SchoolRunController run;PlayerInteractor player;FirstPersonController legs;
         Renderer artwork;Material material,rearMaterial;MaterialPropertyBlock appearance;
         AudioSource voice,hum,feet;AudioClip[] footfalls;int lastStep,lastFootfall=-1;readonly Dictionary<string,AudioClip> clips=new();
-        readonly List<Vector3> goals=new();MagpieNest nest;Vector3 nestStand,toyAt,glueFrom,lastPosition;
+        readonly List<Vector3> goals=new();Vector3 fleeTo,toyAt,glueFrom,lastPosition;
         Phase phase=Phase.Away;Loot loot;
-        float readyAt,phaseAt,lastSeenAt,roamUntil,admireUntil,stuckUntil,travelled;bool roaming,toldOnce;
+        float readyAt,phaseAt,lastSeenAt,roamUntil,admireUntil,stuckUntil,travelled,repickAt;bool roaming,toldOnce;
 
+        static MagpieStudent instance;
+        /// <summary>The objective slip while something of his is missing: who has it, or where it is lying.</summary>
+        public static string Objective
+        {
+            get
+            {
+                if(instance!=null&&instance.loot.belonging>0)return "A pupil has your "+instance.loot.Name.ToUpperInvariant()+". Hit her with a BALL and she'll drop it.";
+                foreach(var d in MagpieDrop.Live)if(d!=null&&d.Belonging)return "She dropped your "+d.Label.ToUpperInvariant()+". Pick it up before she comes back.";
+                return null;
+            }
+        }
         public Phase Current=>phase;
         public bool Carrying=>loot.Any;
         public bool Stuck=>Time.time<stuckUntil;
-        public MagpieNest Nest=>nest;
         public int Snatches{get;private set;}
         public int Tags{get;private set;}
-        public int Stashes{get;private set;}
+        public int Drops{get;private set;}
 
         public static void Install(SchoolRunController owner)
         {
@@ -84,7 +95,6 @@ namespace Confiscated
             var magpie=root.AddComponent<MagpieStudent>();magpie.run=owner;magpie.artwork=visual.GetComponent<MeshRenderer>();
             magpie.artwork.shadowCastingMode=ShadowCastingMode.On;magpie.artwork.enabled=false;
             magpie.goals.AddRange(spots);
-            magpie.nest=MagpieNest.Build(spots,home,out magpie.nestStand);
             root.SetActive(true);
         }
         static Vector3 Farthest(List<Vector3> spots,Vector3 from)
@@ -96,7 +106,7 @@ namespace Confiscated
 
         void Awake()
         {
-            agent=GetComponent<NavMeshAgent>();
+            agent=GetComponent<NavMeshAgent>();instance=this;
             if(run==null)run=SchoolRunController.Instance;
             if(artwork==null)artwork=GetComponentInChildren<MeshRenderer>();
             var shader=Shader.Find("Confiscated/Character Cutout");
@@ -135,8 +145,8 @@ namespace Confiscated
             var game=GameManager.Instance;
             if(run==null||game==null||run.period==null||run.period.Player==null){Halt();return;}
             if(player==null){player=run.period.Player;legs=player.GetComponent<FirstPersonController>();}
-            // Caught or sent to detention mid-snatch: it ends up in the nest rather than vanishing with her.
-            if(loot.Any&&(game.Current==GameManager.State.Caught||game.Current==GameManager.State.Detention))Stash(false);
+            // Caught or sent to detention while she has it: she leaves it on the floor where she is rather than vanishing with it.
+            if(loot.Any&&(game.Current==GameManager.State.Caught||game.Current==GameManager.State.Detention))Drop(false);
             bool live=game.IsPlaying&&run.RoundStarted&&!ComicDialogue.IsActive&&Time.timeScale>0;
             if(!live){Halt();Hum(false);Animate();return;}
             // All five back: she is outside with the others, watching through the windows.
@@ -161,6 +171,8 @@ namespace Confiscated
                     if(Time.time-phaseAt>=SpotSeconds){phase=Phase.Approach;lastSeenAt=Time.time;}
                     break;
                 case Phase.Approach:
+                    // A ball in the face on the way in: she thinks better of it.
+                    if(Struck()){Say("MagpieOw","Ow! That hurt!",2f);phase=Phase.Wander;readyAt=Time.time+20;roaming=false;break;}
                     bool sees=Sees(GiveUpDistance,180);if(sees)lastSeenAt=Time.time;
                     if(OutOfReach()||Time.time-lastSeenAt>LoseSeconds||distance>GiveUpDistance){GiveUp();break;}
                     if(Stuck){Halt();break;}
@@ -171,12 +183,21 @@ namespace Confiscated
                     Go(player.transform.position,RunSpeed,.3f);
                     break;
                 case Phase.Flee:
+                    // No nest to run to: she keeps it and keeps away from him until she is caught, hit with a ball or startled.
                     if(Time.time-phaseAt>TagGrace&&distance<=TagReach&&!CaretakerAI.PlayerHidden){Tagged();break;}
+                    if(Struck()){Say("MagpieOw","Ow! That hurt!",2f);Drop(true);break;}
                     if(Stuck){Halt();break;}
-                    Go(nestStand,FleeSpeed,.2f);
-                    Vector3 left=nestStand-transform.position;left.y=0;
-                    bool there=left.magnitude<.9f||(Time.time-phaseAt>1&&agent.isOnNavMesh&&!agent.pathPending&&agent.remainingDistance<=.5f);
-                    if(there||Time.time-phaseAt>FleeSeconds)Stash(true);
+                    Vector3 left=fleeTo-transform.position;left.y=0;
+                    if(left.magnitude<1.2f||Time.time>=repickAt){fleeTo=Away(player.transform.position);repickAt=Time.time+6;}
+                    // She can't keep that pace up for ever: after a while she flags, and he can walk her down.
+                    Go(fleeTo,Time.time-phaseAt>FleeSeconds?TiredSpeed:FleeSpeed,.2f);
+                    break;
+                case Phase.Bolt:
+                    if(Time.time-phaseAt>=BoltSeconds){phase=Phase.Wander;readyAt=Time.time+1;roaming=false;break;}
+                    if(Stuck){Halt();break;}
+                    Vector3 gap=fleeTo-transform.position;gap.y=0;
+                    if(gap.magnitude<1.2f||Time.time>=repickAt){fleeTo=Away(player.transform.position);repickAt=Time.time+6;}
+                    Go(fleeTo,FleeSpeed,.2f);
                     break;
                 case Phase.Admire:
                     if(Time.time>=admireUntil){phase=Phase.Wander;readyAt=Time.time+8;roaming=false;break;}
@@ -225,10 +246,10 @@ namespace Confiscated
         {
             var taken=Take();
             if(!taken.Any){Say("MagpieNothing","You've got nothing good.",2.5f);phase=Phase.Wander;readyAt=Time.time+30;roaming=false;return;}
-            loot=taken;phase=Phase.Flee;phaseAt=Time.time;Snatches++;
+            loot=taken;phase=Phase.Flee;phaseAt=Time.time;Snatches++;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
             TempAudio.PlayAt(TempAudio.Buzz,transform.position,.6f);Say("MagpieFindersKeepers","Finders keepers!",2.2f);
             NoiseEvents.Emit(transform.position,12,"magpie");
-            PlayerThoughts.Instance?.Think("She's got my "+loot.Name+"! Catch her before she gets it to her nest.");
+            PlayerThoughts.Instance?.Think("She's got my "+loot.Name+"! Catch her, or hit her with a ball and she'll drop it.");
         }
         /// <summary>His newest belonging that isn't the phone; with none, a ball, a duck or a sweet.</summary>
         Loot Take()
@@ -243,7 +264,7 @@ namespace Confiscated
             var sweets=player.GetComponent<Sweets>();if(sweets!=null&&sweets.Spend())return new Loot{toy=Items.Sweets};
             return default;
         }
-        /// <summary>Back in his pockets: off her when she's tagged, or out of the nest.</summary>
+        /// <summary>Back in his pockets: off her when she's tagged, or picked up from where she dropped it.</summary>
         public static void Give(PlayerInteractor to,Loot item)
         {
             if(to==null||!item.Any)return;
@@ -257,16 +278,45 @@ namespace Confiscated
             string what=loot.Name;Give(player,loot);loot=default;Tags++;
             TempAudio.PlayAt(TempAudio.Pickup,transform.position,.6f);Say("MagpieGiveBack","All right, all right! Have it back.",2.5f);
             HudController.Instance?.SetStatus("You got your "+what+" back.",3);
-            phase=Phase.Wander;readyAt=Time.time+45;roaming=false;
+            phase=Phase.Bolt;phaseAt=Time.time;roaming=false;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
         }
-        void Stash(bool announce)
+        /// <summary>It lands on the floor beside her as the thing itself, for him to pick up; she slopes off for a while.</summary>
+        void Drop(bool sulk)
         {
             if(!loot.Any)return;
-            string what=loot.Name;if(nest!=null)nest.Add(loot);else Give(player,loot);
-            loot=default;Stashes++;phase=Phase.Wander;readyAt=Time.time+40;roaming=false;
-            if(!announce||nest==null)return;
-            if(Vector3.Distance(transform.position,player.transform.position)<22)Say("MagpieLosersWeepers","Losers weepers!",2.2f);
-            PlayerThoughts.Instance?.Think("My "+what+" is in her nest now. I'll have to go and get it.");
+            Vector3 at=transform.position+transform.right*.5f;
+            if(NavMesh.SamplePosition(at,out var floor,1.5f,NavMesh.AllAreas))at=floor.position;else at=transform.position;
+            MagpieDrop.Make(loot,at);loot=default;Drops++;
+            TempAudio.PlayAt(TempAudio.Thud,at,.6f);
+            // Ten seconds of running away from him, then back to her rounds: and if she sees him again she is after it again.
+            phase=Phase.Bolt;phaseAt=Time.time;roaming=false;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
+            if(sulk)HudController.Instance?.SetStatus("She dropped it. Pick it up before she comes back.",3);
+        }
+        /// <summary>A thrown ball that is still moving and has just reached her.</summary>
+        bool Struck()
+        {
+            foreach(var ball in FindObjectsByType<BouncyBall>(FindObjectsSortMode.None))
+            {
+                var body=ball.GetComponent<Rigidbody>();if(body==null||body.linearVelocity.sqrMagnitude<4)continue;
+                Vector3 d=ball.transform.position-transform.position;float up=d.y;d.y=0;
+                if(d.magnitude>.5f||up<-.1f||up>1.7f)continue;
+                // Off her and back the way it came, with most of the sting taken out of it.
+                Vector3 v=body.linearVelocity;body.linearVelocity=new Vector3(-v.x*.35f,Mathf.Abs(v.y)*.35f+1,-v.z*.35f);
+                Distractions.Bounce(ball.transform.position,1);
+                return true;
+            }
+            return false;
+        }
+        /// <summary>The wander point that puts the most school between her and him, not counting the one she is standing on.</summary>
+        Vector3 Away(Vector3 from)
+        {
+            Vector3 best=goals[0];float far=-1;
+            foreach(var g in goals)
+            {
+                if((g-transform.position).sqrMagnitude<25&&goals.Count>1)continue;
+                float d=(g-from).sqrMagnitude;if(d>far){far=d;best=g;}
+            }
+            return best;
         }
         void GiveUp()
         {
@@ -277,7 +327,7 @@ namespace Confiscated
         /// <summary>A duck, a ball or the RC car: she can't help going to look, unless her hands are already full.</summary>
         void HearLure(GameObject toy,Vector3 at,float range)
         {
-            if(toy==null||phase==Phase.Away||phase==Phase.Flee||run==null||!run.RoundStarted)return;
+            if(toy==null||phase==Phase.Away||phase==Phase.Flee||phase==Phase.Bolt||run==null||!run.RoundStarted)return;
             if(Vector3.Distance(transform.position,at)>Mathf.Min(range,ToyRange))return;
             if(phase!=Phase.Admire)Say("MagpieToy","Cor! What you dropped?",2f);
             phase=Phase.Admire;toyAt=at;admireUntil=Time.time+AdmireSeconds;
@@ -299,6 +349,8 @@ namespace Confiscated
             if(phase==Phase.Away)return;
             stuckUntil=Mathf.Max(stuckUntil,Time.time+seconds);
             Say("MagpieMyEyes","Ahhh! I can't see!",2.5f);
+            // Startled: whatever she was holding goes on the floor.
+            if(loot.Any)Drop(true);
         }
         void Say(string clipName,string line,float seconds)
         {
@@ -337,7 +389,7 @@ namespace Confiscated
             Vector3 moved=transform.position-lastPosition;lastPosition=transform.position;moved.y=0;
             if(moved.magnitude>.001f&&moved.magnitude<3)travelled+=moved.magnitude;
             int step=Mathf.FloorToInt(travelled/.55f)&1;
-            if(step!=lastStep){lastStep=step;if(phase==Phase.Approach||phase==Phase.Flee)Footfall();}
+            if(step!=lastStep){lastStep=step;if(phase==Phase.Approach||phase==Phase.Flee||phase==Phase.Bolt)Footfall();}
             artwork.GetPropertyBlock(appearance);
             appearance.SetVector("_BaseMap_ST",new Vector4(.5f,1,step*.5f,0));
             artwork.SetPropertyBlock(appearance);
@@ -345,46 +397,46 @@ namespace Confiscated
     }
 
     /// <summary>
-    /// Where the Magpie keeps what she takes: against a wall at the far end of the school from the classroom, or wherever
-    /// an object named "Magpie nest spot" has been put in the scene (its forward points out from the wall). Anything of
-    /// the player's in it twinkles, and F takes the lot back.
+    /// Something the Magpie has dropped: the thing itself, turning slowly a little off the floor with a warm glint so it
+    /// can be found down a corridor. F puts it back in his pockets.
     /// </summary>
-    public sealed class MagpieNest : Interactable
+    public sealed class MagpieDrop : Interactable
     {
-        readonly List<MagpieStudent.Loot> hoard=new();
-        Light glint;Transform display;
-        public int Count=>hoard.Count;
-        public void Add(MagpieStudent.Loot item){if(item.Any){hoard.Add(item);Lay();}}
-        public override string GetPrompt(PlayerInteractor p)=>hoard.Count==0?"The Magpie's nest. Nothing of yours in it.":
-            hoard.Count==1?"F: take back your "+hoard[0].Name:"F: take your things back";
-        public override bool CanInteract(PlayerInteractor p)=>hoard.Count>0&&(GameManager.Instance==null||GameManager.Instance.IsPlaying);
+        public static readonly List<MagpieDrop> Live=new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset()=>Live.Clear();
+        void OnEnable(){if(!Live.Contains(this))Live.Add(this);}
+        void OnDisable()=>Live.Remove(this);
+        MagpieStudent.Loot loot;Transform display;Light glint;
+        public string Label=>loot.Name;public bool Belonging=>loot.belonging>0;
+        public override string GetPrompt(PlayerInteractor p)=>"F: take back your "+loot.Name;
+        public override bool CanInteract(PlayerInteractor p)=>loot.Any&&(GameManager.Instance==null||GameManager.Instance.IsPlaying);
         public override void Interact(PlayerInteractor p)
         {
             if(!CanInteract(p))return;
-            foreach(var item in hoard)MagpieStudent.Give(p,item);
-            hoard.Clear();Lay();TempAudio.PlayAt(TempAudio.Pickup,transform.position,.6f);
-            HudController.Instance?.SetStatus("Got it back. Keep it away from her this time.",3);
+            string what=loot.Name;MagpieStudent.Give(p,loot);loot=default;
+            TempAudio.Grab(transform.position);
+            HudController.Instance?.SetStatus("Got your "+what+" back. Keep it away from her this time.",3);
+            Destroy(gameObject);
         }
         void Update()
         {
-            bool full=hoard.Count>0;
-            if(glint!=null)glint.intensity=full?2.2f+Mathf.Sin(Time.time*5)*.9f:0;
+            if(glint!=null)glint.intensity=1.8f+Mathf.Sin(Time.time*5)*.7f;
             if(display==null)return;
-            display.localPosition=new Vector3(0,.95f+Mathf.Sin(Time.time*2.4f)*.05f,.1f);
-            foreach(Transform slot in display)slot.Rotate(0,Time.deltaTime*70,0);
+            display.localPosition=new Vector3(0,.4f+Mathf.Sin(Time.time*2.4f)*.05f,0);display.Rotate(0,Time.deltaTime*70,0);
         }
-        /// <summary>What she's taken, set out above the nest as the things themselves so he can see what's his from down the corridor.</summary>
-        void Lay()
+        public static MagpieDrop Make(MagpieStudent.Loot item,Vector3 at)
         {
-            if(display==null)return;
-            for(int i=display.childCount-1;i>=0;i--){var old=display.GetChild(i);old.SetParent(null);Destroy(old.gameObject);}
-            for(int i=0;i<hoard.Count;i++)
-            {
-                var slot=new GameObject("Hoarded "+hoard[i].Name).transform;slot.SetParent(display,false);
-                slot.localPosition=new Vector3((i-(hoard.Count-1)*.5f)*.36f,0,0);
-                if(Model(hoard[i],slot))continue;
-                Part(slot,PrimitiveType.Cube,Vector3.zero,new Vector3(.13f,.13f,.13f),new Color(1,.85f,.3f)).transform.localRotation=Quaternion.Euler(45,0,45);
-            }
+            var root=new GameObject("Dropped by the Magpie");root.transform.position=at;
+            var reach=root.AddComponent<SphereCollider>();reach.isTrigger=true;reach.radius=.45f;reach.center=new Vector3(0,.4f,0);
+            var drop=root.AddComponent<MagpieDrop>();drop.loot=item;
+            drop.display=new GameObject("Dropped "+item.Name).transform;drop.display.SetParent(root.transform,false);drop.display.localPosition=new Vector3(0,.4f,0);
+            if(!Model(item,drop.display))
+                Part(drop.display,PrimitiveType.Cube,Vector3.zero,new Vector3(.13f,.13f,.13f),new Color(1,.85f,.3f)).transform.localRotation=Quaternion.Euler(45,0,45);
+            var lamp=new GameObject("Glint");lamp.transform.SetParent(root.transform,false);lamp.transform.localPosition=new Vector3(0,.7f,0);
+            drop.glint=lamp.AddComponent<Light>();drop.glint.type=LightType.Point;drop.glint.color=new Color(1,.82f,.35f);drop.glint.range=4;
+            drop.glint.shadows=LightShadows.None;
+            return drop;
         }
         /// <summary>The pickup's own model (or the toy's), copied mesh by mesh so none of its scripts or colliders come with it.</summary>
         static bool Model(MagpieStudent.Loot item,Transform slot)
@@ -421,65 +473,6 @@ namespace Confiscated
             return true;
         }
 
-        public static MagpieNest Build(List<Vector3> spots,Vector3 magpieHome,out Vector3 stand)
-        {
-            Vector3 at=magpieHome,normal=Vector3.forward;
-            var placed=GameObject.Find("Magpie nest spot");
-            if(placed!=null)
-            {
-                at=placed.transform.position;normal=placed.transform.forward;normal.y=0;
-                normal=normal.sqrMagnitude>.01f?normal.normalized:Vector3.forward;
-                if(NavMesh.SamplePosition(at,out var floor,2f,NavMesh.AllAreas))at.y=floor.position.y;
-            }
-            else
-            {
-                // Tucked against the nearest wall that isn't a door, out of the way of anyone walking the corridor.
-                float best=7f;Vector3 centre=at;
-                for(int i=0;i<8;i++)
-                {
-                    Vector3 direction=Quaternion.Euler(0,i*45,0)*Vector3.forward;
-                    if(!Physics.Raycast(centre+Vector3.up,direction,out var hit,best,~(1<<2),QueryTriggerInteraction.Ignore))continue;
-                    if(Mathf.Abs(hit.normal.y)>.3f||hit.collider.GetComponentInParent<OfficeDoor>()!=null)continue;
-                    if(hit.collider.name.IndexOf("door",System.StringComparison.OrdinalIgnoreCase)>=0)continue;
-                    best=hit.distance;normal=hit.normal;normal.y=0;normal.Normalize();
-                    at=hit.point+normal*.45f;at.y=centre.y;
-                }
-            }
-            stand=NavMesh.SamplePosition(at+normal*.9f,out var spot,2f,NavMesh.AllAreas)?spot.position:magpieHome;
-            var root=new GameObject("Magpie's nest");root.transform.SetPositionAndRotation(at,Quaternion.LookRotation(normal));
-            var box=root.AddComponent<BoxCollider>();box.center=new Vector3(0,.3f,0);box.size=new Vector3(.9f,.6f,.6f);
-            var nest=root.AddComponent<MagpieNest>();
-            var art=Resources.Load<Texture2D>("Art/MagpieNest");var shader=Shader.Find("Confiscated/Character Cutout");
-            if(art!=null&&shader!=null)
-            {
-                var picture=GameObject.CreatePrimitive(PrimitiveType.Quad);picture.name="Nest artwork";picture.transform.SetParent(root.transform,false);
-                Destroy(picture.GetComponent<Collider>());
-                picture.transform.localPosition=new Vector3(0,.5f,.1f); // a touch out from the wall: the cutout turns to face the camerapicture.transform.localScale=new Vector3(1,1,1);
-                var m=new Material(shader){name="Magpie nest (runtime)"};m.SetTexture("_BaseMap",art);m.SetFloat("_Cutoff",.35f);
-                var r=picture.GetComponent<MeshRenderer>();r.sharedMaterial=m;r.shadowCastingMode=ShadowCastingMode.Off;
-            }
-            else StandIn(root.transform);
-            // Something of his in it: a warm glint that shows down the corridor.
-            var lamp=new GameObject("Nest glint");lamp.transform.SetParent(root.transform,false);lamp.transform.localPosition=new Vector3(0,.9f,.2f);
-            nest.glint=lamp.AddComponent<Light>();nest.glint.type=LightType.Point;nest.glint.color=new Color(1,.82f,.35f);nest.glint.range=6;
-            nest.glint.intensity=0;nest.glint.shadows=LightShadows.None;
-            nest.display=new GameObject("Nest hoard").transform;nest.display.SetParent(root.transform,false);nest.display.localPosition=new Vector3(0,.95f,.1f);
-            return nest;
-        }
-        /// <summary>Until MagpieNest.png is drawn: a cardboard box of shiny odds and ends with a KEEP OUT sign on the wall.</summary>
-        static void StandIn(Transform root)
-        {
-            Color card=new(.62f,.47f,.3f),red=new(.72f,.2f,.16f),mustard=new(.86f,.68f,.2f),green=new(.16f,.36f,.27f);
-            Part(root,PrimitiveType.Cube,new Vector3(0,.16f,0),new Vector3(.8f,.32f,.5f),card);
-            Part(root,PrimitiveType.Sphere,new Vector3(-.22f,.36f,.02f),new Vector3(.16f,.16f,.16f),mustard);
-            Part(root,PrimitiveType.Sphere,new Vector3(.02f,.38f,-.05f),new Vector3(.2f,.2f,.2f),red);
-            Part(root,PrimitiveType.Sphere,new Vector3(.24f,.35f,.06f),new Vector3(.14f,.14f,.14f),green);
-            var g=new GameObject("Nest sign");g.transform.SetParent(root,false);
-            g.transform.localPosition=new Vector3(0,1.05f,-.4f);g.transform.localRotation=Quaternion.Euler(0,180,0);
-            var t=g.AddComponent<TextMesh>();t.font=SchoolTypography.Font;t.fontSize=64;t.characterSize=.014f;t.fontStyle=FontStyle.Bold;
-            t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;t.color=Color.black;t.text="MAGPIE'S NEST\nKEEP OUT";
-            g.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;g.AddComponent<WorldLabel>();
-        }
         static GameObject Part(Transform parent,PrimitiveType shape,Vector3 at,Vector3 scale,Color colour)
         {
             var go=GameObject.CreatePrimitive(shape);go.name="Stand-in part";go.transform.SetParent(parent,false);
