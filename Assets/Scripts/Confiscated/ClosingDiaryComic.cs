@@ -15,7 +15,7 @@ namespace Confiscated
     {
         static readonly string[] Lines =
         {
-            "Yo-yo. Game. Skateboard. Robot. Phone. All five.",
+            "Yo-yo. Game. Skateboard. Robot. Phone. That's all five!",
             "He'll be counting his keys all night.",
             "Everything back where it belongs.",
             "Except this. I didn't pack this."
