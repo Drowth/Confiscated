@@ -22,11 +22,9 @@ namespace Confiscated
         public static void Lure(GameObject toy, Vector3 at, float range) => Luring?.Invoke(toy, at, range);
         void Awake() { player = GetComponent<PlayerInteractor>(); if (quackClip == null) quackClip = Resources.Load<AudioClip>("Audio/ToyDuck"); }
         public void Collect() { Charges = Mathf.Min(3, Charges + 1); ItemCodex.PickUp(Items.Duck); }
-        /// <summary>Full game: one put down with G, unwound, and one picked back up. Neither counts as a duck used.</summary>
+        /// <summary>One put down with G, unwound, and one picked back up. Neither counts as a duck used.</summary>
         public bool Discard() { if (Charges == 0) return false; Charges--; return true; }
         public bool Restore() { if (Charges >= 3) return false; Charges++; return true; }
-        // The demo's own keys. The full game uses the duck from the hotbar (ItemHotbar).
-        void Update() { if (!DemoBuild.On) return; if ((Keyboard.current != null && Keyboard.current.digit1Key.wasPressedThisFrame)||(Mouse.current!=null&&Mouse.current.rightButton.wasPressedThisFrame)) Deploy(); }
         public bool Deploy()
         {
             if (player.InputLocked || ComicDialogue.IsActive || Cursor.lockState != CursorLockMode.Locked || GameManager.Instance == null || !GameManager.Instance.IsPlaying) return false;

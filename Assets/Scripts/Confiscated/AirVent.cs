@@ -4,7 +4,7 @@ using UnityEngine.AI;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: what the RC car is for (Docs/Distractions.md). The school office key cabinet is shut under a padlocked
+    /// What the RC car is for (Docs/Distractions.md). The school office key cabinet is shut under a padlocked
     /// cover, and the cover's key is at the far end of an air duct whose vent is at the foot of the wall beside it, far too
     /// small for anyone but the car. Drive the car into the vent and you are in the duct, on the car's own camera, still
     /// driving: it is dark, the headlights are all there is, the key hooks onto the car when it is touched, and the car has
@@ -52,7 +52,7 @@ namespace Confiscated
         /// <summary>Called once the school is up (Distractions.SpawnPickups).</summary>
         public static void Install()
         {
-            if(DemoBuild.On||instance!=null)return;
+            if(instance!=null)return;
             var cabinet=FindFirstObjectByType<KeyCabinet>();if(cabinet==null)return;
             var c=cabinet.transform;Vector3 d=c.forward;d.y=0;if(d.sqrMagnitude<.01f)return;
             d.Normalize();Vector3 side=Vector3.Cross(Vector3.up,d);

@@ -21,13 +21,13 @@ namespace Confiscated
         public void Build()
         {
             var layout=gameObject.AddComponent<HorizontalLayoutGroup>();layout.spacing=14;layout.childControlWidth=layout.childControlHeight=true;layout.childForceExpandWidth=layout.childForceExpandHeight=false;
-            string[] keys={DemoBuild.On?"F LMB":"F","Q E","1 RMB","SHIFT","SPACE","T","TAB","2 G","3","4","1-5 WHEEL","LMB","G"};
+            string[] keys={"F","Q E","1 RMB","SHIFT","SPACE","T","TAB","2 G","3","4","1-5 WHEEL","LMB","G"};
             string[] labels={"interact","lean","toy","run","look back","torch","bag","glue","ball","RC car","pick item","use item","drop item"};
             for(int i=0;i<Count;i++)
             {
-                // The demo's strip is a key per item and stops at the glue. The full game has one set of keys for whatever is selected (ItemHotbar).
+                // One set of keys for whatever is selected (ItemHotbar), so the per-item entries have no hint of their own.
                 bool perItem=i==(int)Action.Toy||i==(int)Action.Torch||i==(int)Action.Glue||i==(int)Action.Ball||i==(int)Action.Car;
-                if(DemoBuild.On?i>=8:perItem)continue;
+                if(perItem)continue;
                 var row=KeyCapHints.Row(transform,30,18,new Color(.93f,.91f,.78f),(keys[i],labels[i]));
                 row.name="Hint "+(Action)i;hints[i]=row.gameObject.AddComponent<CanvasGroup>();hints[i].blocksRaycasts=false;
             }

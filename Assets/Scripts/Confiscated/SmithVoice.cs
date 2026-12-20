@@ -5,7 +5,7 @@ namespace Confiscated
     /// <summary>
     /// Smith's inner voice: one 2D source for his diary captions, his thoughts and the odd thing he says aloud. A line
     /// plays only if its recording is in Resources/Audio (the names are listed in Docs/SmithVoice.md); without one the
-    /// text stands on its own, as it always has. Full game only, so the demo is left as it shipped.
+    /// text stands on its own, as it always has.
     /// </summary>
     public static class SmithVoice
     {
@@ -30,7 +30,7 @@ namespace Confiscated
         /// <summary>Plays Resources/Audio/&lt;clipName&gt; and returns its length, or 0 when it hasn't been recorded.</summary>
         public static float Play(string clipName)
         {
-            if(DemoBuild.On||string.IsNullOrEmpty(clipName))return 0;
+            if(string.IsNullOrEmpty(clipName))return 0;
             var clip=Resources.Load<AudioClip>("Audio/"+clipName);if(clip==null)return 0;
             if(source==null)
             {

@@ -233,6 +233,8 @@ namespace Confiscated
             var credits=MakeButton("Credits",content,new Vector2(.21f,.232f),new Vector2(.29f,.285f),()=>ShowCredits(true));credits.GetComponentInChildren<Text>().fontSize=24;
             // Valve's review checks the store's "Steam Leaderboards" feature in the build, so the boards must be reachable without escaping first.
             if(SteamLeaderboard.Available)MakeButton("Leaderboards",content,new Vector2(.30f,.232f),new Vector2(.45f,.285f),()=>ShowLeaderboard(true)).GetComponentInChildren<Text>().fontSize=24;
+            // Under Quit, clear of the Twitch caption: the studio's website. In the demo and the full game alike.
+            MakeButton(SchoolCredits.Studio,content,new Vector2(.07f,.162f),new Vector2(.25f,.212f),SchoolCredits.OpenWebsite).GetComponentInChildren<Text>().fontSize=22;
             // Top row, beside Dark Mode, with its own live caption underneath (what's connected, how many are chatting).
             var twitch=MakeButton("Twitch",content,new Vector2(.53f,.32f),new Vector2(.74f,.405f),()=>ShowTwitch(true));
             twitchButton=(Image)twitch.targetGraphic;twitchButtonLabel=twitch.GetComponentInChildren<Text>();twitchButtonLabel.resizeTextForBestFit=true;twitchButtonLabel.resizeTextMinSize=18;twitchButtonLabel.resizeTextMaxSize=32;
@@ -265,14 +267,10 @@ namespace Confiscated
             twitchStatus=Label("",p,new Vector2(.07f,.44f),new Vector2(.93f,.57f),20,Ink);twitchStatus.alignment=TextAnchor.UpperLeft;twitchStatus.supportRichText=true;
             twitchHelp=MakeButton("Chat can help",p,new Vector2(.07f,.29f),new Vector2(.49f,.40f),()=>{TwitchChat.ChatCanHelp=!TwitchChat.ChatCanHelp;RefreshTwitch();}).GetComponentInChildren<Text>();twitchHelp.fontSize=22;
             twitchNames=MakeButton("Viewer names",p,new Vector2(.51f,.29f),new Vector2(.93f,.40f),()=>{TwitchChat.ShowNames=!TwitchChat.ShowNames;RefreshTwitch();}).GetComponentInChildren<Text>();twitchNames.fontSize=22;
-            // Full game: the streamer can switch off votes they don't want (detention, say). The demo keeps every vote on.
-            if(DemoBuild.On)MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.35f,.19f),()=>ShowTwitch(false));
-            else
-            {
-                MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.27f,.19f),()=>ShowTwitch(false));
-                MakeButton("Votes",p,new Vector2(.29f,.07f),new Vector2(.49f,.19f),()=>ShowVotes(true)).GetComponentInChildren<Text>().fontSize=24;
-                BuildVotes(dim.transform);
-            }
+            // The streamer can switch off votes they don't want (detention, say).
+            MakeButton("Back",p,new Vector2(.07f,.07f),new Vector2(.27f,.19f),()=>ShowTwitch(false));
+            MakeButton("Votes",p,new Vector2(.29f,.07f),new Vector2(.49f,.19f),()=>ShowVotes(true)).GetComponentInChildren<Text>().fontSize=24;
+            BuildVotes(dim.transform);
             twitchNotes=MakeButton("Chat notes",p,new Vector2(.51f,.07f),new Vector2(.93f,.19f),()=>{TwitchNoticeboard.NotesOn=!TwitchNoticeboard.NotesOn;RefreshTwitch();}).GetComponentInChildren<Text>();twitchNotes.fontSize=22;
             twitchPanel.SetActive(false);
         }

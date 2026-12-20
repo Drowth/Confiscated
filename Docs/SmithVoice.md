@@ -1,7 +1,7 @@
-# Smith's inner voice (full game only)
+# Smith's inner voice
 
 `SmithVoice.cs` plays a recording for each of Smith's lines when its file is in `Assets/Resources/Audio/` (mono mp3).
-Without the file the line is text only, as before. The demo never plays them (`DemoBuild.On`).
+Without the file the line is text only, as before. The demo plays them too.
 
 | File | Line | Where |
 |---|---|---|

@@ -11,7 +11,7 @@ namespace Confiscated
     /// Escape (or gamepad Start) pauses: resume, restart the run, settings, back to the title, quit. Added by GameManager and built on
     /// first use, so scene rebuilds cannot lose it. The world stops (timeScale 0, audio paused) but the run clock is real time and keeps
     /// going, as RunTiming documents: pausing must not be a way to plan a leaderboard route for free.
-    /// The full game swaps the lone full screen toggle for a Graphics card (VideoSettings); the demo keeps the toggle.
+    /// Full screen and the other display options are on a Graphics card (VideoSettings).
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
@@ -163,24 +163,12 @@ namespace Confiscated
             Setting(p,"FIELD OF VIEW",.68f,.58f,50,90,feel.BaseFov,v=>feel.SetBaseFov(v),v=>Mathf.RoundToInt(v)+"°");
             effectsLabel=MakeButton("Effects",p,new Vector2(.68f,.44f),new Vector2(.96f,.51f),CycleEffects).GetComponentInChildren<Text>();effectsLabel.fontSize=22;
             hintsLabel=MakeButton("Hints",p,new Vector2(.68f,.33f),new Vector2(.96f,.40f),()=>{ContextualControlHints.AlwaysShow=!ContextualControlHints.AlwaysShow;Refresh();}).GetComponentInChildren<Text>();hintsLabel.fontSize=20;
-            if(VideoSettings.Active)
-            {
-                graphicsButton=MakeButton("Graphics",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),()=>ShowGraphics(true));graphicsButton.GetComponentInChildren<Text>().fontSize=22;
-                page=paper.gameObject.AddComponent<CanvasGroup>();BuildGraphics(root.transform);
-            }
-            else{screenLabel=MakeButton("Screen",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),ToggleScreen).GetComponentInChildren<Text>();screenLabel.fontSize=22;}
+            graphicsButton=MakeButton("Graphics",p,new Vector2(.68f,.22f),new Vector2(.96f,.29f),()=>ShowGraphics(true));graphicsButton.GetComponentInChildren<Text>().fontSize=22;
+            page=paper.gameObject.AddComponent<CanvasGroup>();BuildGraphics(root.transform);
 
-            if(DemoBuild.On)
-            {
-                KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("T","torch"));
-                KeyRow(p,.025f,.10f,("F LMB","interact"),("1 RMB","wind-up toy"),("2 G","glue"),("TAB","bag"));
-            }
-            else
-            {
-                // Full game: one set of keys for whatever is picked on the hotbar (ItemHotbar).
-                KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("F","interact"),("TAB","bag"));
-                KeyRow(p,.025f,.10f,("1-5 WHEEL","pick item"),("LMB","use it"),("G","drop it"));
-            }
+            // One set of keys for whatever is picked on the hotbar (ItemHotbar).
+            KeyRow(p,.105f,.18f,("WASD","move"),("SHIFT","run"),("Q E","lean"),("SPACE","look back"),("F","interact"),("TAB","bag"));
+            KeyRow(p,.025f,.10f,("1-5 WHEEL","pick item"),("LMB","use it"),("G","drop it"));
             root.SetActive(false);
         }
         // A card over the pause page. The page underneath goes non-interactable so pad and keyboard focus stays on the card.

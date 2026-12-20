@@ -67,12 +67,12 @@ namespace Confiscated
             _=>"Sugar rush",
         };
         public static bool Helpful(Effect e)=>e==Effect.TeaBreak||e==Effect.SugarRush||e==Effect.Flash||e==Effect.Esp;
-        /// <summary>The streamer's per-vote switches (Twitch setup, Chat votes). Saved in PlayerPrefs; everything starts on. Full game only.</summary>
-        public static bool Allowed(Effect e)=>DemoBuild.On||PlayerPrefs.GetInt(AllowKey(e),1)==1;
+        /// <summary>The streamer's per-vote switches (Twitch setup, Chat votes). Saved in PlayerPrefs; everything starts on.</summary>
+        public static bool Allowed(Effect e)=>PlayerPrefs.GetInt(AllowKey(e),1)==1;
         public static void SetAllowed(Effect e,bool on){PlayerPrefs.SetInt(AllowKey(e),on?1:0);PlayerPrefs.Save();}
         static string AllowKey(Effect e)=>"Confiscated.Twitch.Vote."+e;
         public static readonly Effect[] All=(Effect[])System.Enum.GetValues(typeof(Effect));
-        [Tooltip("Chance a vote (from the third on) offers detention: a trip to Miss Tenison's room (the demo also takes back the latest belonging).")]
+        [Tooltip("Chance a vote (from the third on) offers detention: a trip to Miss Tenison's room.")]
         public float detentionChance=.3f;
         [Tooltip("Seconds the X-ray specs vote marks the remaining belongings through the walls.")]
         public float espSeconds=20;
@@ -128,7 +128,7 @@ namespace Confiscated
             }
             else if(TwitchChat.ChatCanHelp)
             {
-                if(run!=null&&run.caretaker!=null&&run.caretaker.Current!=CaretakerAI.State.Frozen&&!run.caretaker.IsGlued){list.Add(Effect.TeaBreak);if(!DemoBuild.On)list.Add(Effect.Flash);}
+                if(run!=null&&run.caretaker!=null&&run.caretaker.Current!=CaretakerAI.State.Frozen&&!run.caretaker.IsGlued){list.Add(Effect.TeaBreak);list.Add(Effect.Flash);}
                 list.Add(Effect.SugarRush);
                 // Only worth offering while there is still something to find. Never in the demo.
                 if(PickupEsp.Available()>0)list.Add(Effect.Esp);

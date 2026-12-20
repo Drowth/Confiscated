@@ -43,8 +43,8 @@ namespace Confiscated
             oldFont=HudController.Instance.objectiveText.fontSize;HudController.Instance.objectiveText.fontSize=26;built=true;
         }
         static Text Label(Transform parent,Vector2 position,Vector2 size,int fontSize){var go=new GameObject("Text",typeof(RectTransform),typeof(Text));go.transform.SetParent(parent,false);var r=go.GetComponent<RectTransform>();r.anchorMin=r.anchorMax=r.pivot=Vector2.zero;r.anchoredPosition=position;r.sizeDelta=size;var t=go.GetComponent<Text>();t.font=SchoolTypography.Font;t.fontSize=fontSize;t.color=new Color(.93f,.91f,.78f);t.raycastTarget=false;
-            // Full game: the handwriting font's line is taller than these boxes, which truncated STAMINA / TORCH to nothing.
-            if(!DemoBuild.On){t.verticalOverflow=VerticalWrapMode.Overflow;t.horizontalOverflow=HorizontalWrapMode.Overflow;}return t;}
+            // The handwriting font's line is taller than these boxes, which truncated STAMINA / TORCH to nothing.
+            t.verticalOverflow=VerticalWrapMode.Overflow;t.horizontalOverflow=HorizontalWrapMode.Overflow;return t;}
         void Update()
         {
             if(run==null||GameManager.Instance==null)return;

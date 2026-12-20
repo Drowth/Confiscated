@@ -105,10 +105,9 @@ namespace Confiscated
         static AudioClip[] grabs;static int lastGrab=-1;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetGrabs(){grabs=null;lastGrab=-1;}
-        /// <summary>A tool or a toy going into a pocket (Resources/Audio/ItemGrab1..4, never the same one twice running). Full game only.</summary>
+        /// <summary>A tool or a toy going into a pocket (Resources/Audio/ItemGrab1..4, never the same one twice running).</summary>
         public static void Grab(Vector3 position)
         {
-            if(DemoBuild.On)return;
             if(grabs==null)
             {
                 var found=new System.Collections.Generic.List<AudioClip>();

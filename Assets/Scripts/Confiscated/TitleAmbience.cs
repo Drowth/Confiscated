@@ -2,7 +2,7 @@ using UnityEngine;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: a calm morning outside the school while the title screen is up (Resources/Audio/TitleMorningAmbience,
+    /// A calm morning outside the school while the title screen is up (Resources/Audio/TitleMorningAmbience,
     /// a seamless loop under the title music), and the school bell as the day begins (Resources/Audio/SchoolDayBell).
     /// The morning fades out as the camera goes in through the window. Started by <see cref="SchoolTitleMenu"/>.
     /// </summary>
@@ -17,7 +17,7 @@ namespace Confiscated
         /// <summary>The title screen is showing.</summary>
         public static void Begin()
         {
-            if(DemoBuild.On||current!=null)return;
+            if(current!=null)return;
             var go=new GameObject("Title ambience");current=go.AddComponent<TitleAmbience>();
             current.morning=SchoolAudio.Create(go,SchoolAudio.Channel.Effects);current.morning.loop=true;current.morning.spatialBlend=0;
             current.morning.volume=0;current.morning.priority=160;

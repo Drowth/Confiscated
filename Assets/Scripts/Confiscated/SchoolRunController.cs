@@ -146,18 +146,7 @@ namespace Confiscated
         public void PenalizeCatch()
         {
             Detentions++;
-            // The full game keeps every belonging through detention; only the demo still takes the latest one back.
-            if (!DemoBuild.On || RecoveryOrder.Count == 0) return;
-            int lost = RecoveryOrder[RecoveryOrder.Count - 1]; RecoveryOrder.RemoveAt(RecoveryOrder.Count - 1);
-            if (lost == 0)
-            {
-                period.Player.GetComponent<PlayerInventory>().RemovePhoneEverywhere();
-                period.Player.HasPhone = false;
-                GameManager.Instance.SetPhoneLocation(false, false);
-                period.phonePickup.ReturnToOffice();
-            }
-            else foreach (var pickup in pickups) if (pickup != null && pickup.itemId == lost) pickup.Restore();
-            ApplyPressure();
+            // Every belonging is kept through detention.
         }
         /// <summary>Puts one recovered belonging back in its CONFISCATED box (the library shadow takes back the handheld game).</summary>
         public bool ReturnToBox(int id)
@@ -225,11 +214,11 @@ namespace Confiscated
             if(retryKeyWindowPending&&hasOfficeKey)
             {retryKeyWindowPending=false;caretaker.ResumeAfterDetention(5);}
             if(diningDoorOpened)TryStartKeyDistraction();
-            // Demo: a sweep on a fixed clock, lost if he's busy when it comes round. Full game: whenever he has been on his round
-            // with no sight or sound of the player for long enough, so it can't be missed (asked again each second until he goes).
-            if (RoundStarted && !retryKeyWindowPending && Time.time >= pursuitPulse && (DemoBuild.On || caretaker.CluelessSeconds >= Mathf.Lerp(35, 20, Count / 5f)))
+            // Whenever he has been on his round with no sight or sound of the player for long enough, so it can't be missed
+            // (asked again each second until he goes).
+            if (RoundStarted && !retryKeyWindowPending && Time.time >= pursuitPulse && caretaker.CluelessSeconds >= Mathf.Lerp(35, 20, Count / 5f))
             {
-                pursuitPulse = Time.time + (DemoBuild.On ? Mathf.Lerp(28, 12, Count / 5f) : 1);
+                pursuitPulse = Time.time + 1;
                 // Investigate an approximate area, never supply a hidden player's exact position.
                 Vector3 p = period.Player.transform.position;
                 Vector3 approximate = new Vector3(Mathf.Round(p.x / 14) * 14, 0, Mathf.Round(p.z / 14) * 14);

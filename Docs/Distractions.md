@@ -1,7 +1,7 @@
-# Bouncy ball and RC car (full game only)
+# Bouncy ball and RC car
 
 Two more things to do when threatened, beside the wind-up duck (1 / right click) and the glue (2 / G), which are unchanged.
-Neither exists in the demo: the components are only added when `DemoBuild.On` is false.
+Both are in the demo too (since 2026-12-20), with the vent and the padlocked key cabinet.
 
 ## Bouncy ball: hotbar square 3, left click throws (see Inventory.md)
 
@@ -59,7 +59,8 @@ Put out in code at the start of a run (`Distractions.SpawnPickups`), so `SchoolL
 
 - Balls beside the ducks on the Art Room and Classroom 8 teacher's desks (on the desk where there's room, else the floor by it).
 - The RC car on Classroom 4's teacher's desk, in place of that room's duck. That duck is moved, in code and in the
-  full game only, to the floor of a dead end in the library maze (`Alcove 9,7`). The demo keeps it in Classroom 4.
+  full game only, to the floor of a dead end in the library maze (`Alcove 9,7`). The demo's library is locked, so there the
+  duck stays on the desk and the car stands beside it.
 
 To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pickup spot 2` or `RC car pickup spot`.
 
@@ -85,7 +86,6 @@ After adding either FBX, run `Confiscated > Items > Install Distraction Models`.
 bar and aerial are at the back), so the export axes don't matter. Commit what it makes: the two prefabs, the two
 `M_Pickup_*` materials, the extracted textures and the new `.meta` files.
 
-The ball and the car are added to the item catalogue in code (`ItemCatalogue.Merged`), not to the built asset, so the
-demo's codex still counts 15.
+The ball and the car are added to the item catalogue in code (`ItemCatalogue.Merged`), not to the built asset.
 
 Art prompts: project files, `story/ArtPrompts_Distractions.md`.

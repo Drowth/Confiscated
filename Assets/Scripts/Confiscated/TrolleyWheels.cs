@@ -2,7 +2,7 @@ using UnityEngine;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: the dinner lady's trolley is heard rolling. A looping wheel recording (Resources/Audio/DinnerTrolleyWheels)
+    /// The dinner lady's trolley is heard rolling. A looping wheel recording (Resources/Audio/DinnerTrolleyWheels)
     /// plays from the trolley while it is actually moving, a little faster and louder when she is pushing hard, and
     /// fades out when it stops. Running into the player plays a crash (DinnerTrolleyCrash). Added by <see cref="DinnerTrolleyPatrol"/> at Start, so the scene is not touched.
     /// </summary>

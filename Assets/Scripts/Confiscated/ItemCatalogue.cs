@@ -24,15 +24,14 @@ namespace Confiscated
 
         static ItemCatalogue instance;
         public static ItemCatalogue Instance=>instance!=null?instance:instance=Resources.Load<ItemCatalogue>("ItemCatalogue");
-        // Full game only: the ball and the RC car are added here in code, with their pictures read from
-        // Resources/Art/Items, so the built catalogue asset (and with it the demo's codex) stays as it is.
+        // The ball and the RC car are added here in code, with their pictures read from
+        // Resources/Art/Items, so the built catalogue asset stays as it is.
         static Item[] all;
         static Item[] Merged()
         {
             if(Instance==null)return Array.Empty<Item>();
-            if(DemoBuild.On)return Instance.items;
             if(all!=null&&all.Length==Instance.items.Length+3)return all;
-            // Full game: one set of keys for everything (ItemHotbar), so the built asset's per-item hints are reworded on copies.
+            // One set of keys for everything (ItemHotbar), so the built asset's per-item hints are reworded on copies.
             var list=new List<Item>();
             foreach(var item in Instance.items)
             {

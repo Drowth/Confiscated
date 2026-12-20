@@ -82,12 +82,12 @@ namespace Confiscated
         /// <summary>
         /// Once the round has started a line is a subtitle, not a balloon, so nothing above speaks it. Miss Tenison's
         /// detention lines are said from where she stands instead. Returns the clip's length, or 0 if there is nothing
-        /// to play. Full game only.
+        /// to play.
         /// </summary>
         public static float PlayWorldVoice(string caption)
         {
             const string who="Miss D Tenison: ";
-            if(DemoBuild.On||caption==null||!caption.StartsWith(who))return 0;
+            if(caption==null||!caption.StartsWith(who))return 0;
             if(!recordedLines.TryGetValue(caption.Substring(who.Length).Trim(),out var clipName))return 0;
             var teacher=GameManager.Instance!=null&&GameManager.Instance.detention!=null?GameManager.Instance.detention.teacher:null;
             var clip=Resources.Load<AudioClip>("Audio/"+clipName);

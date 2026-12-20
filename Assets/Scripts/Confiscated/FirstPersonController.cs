@@ -275,7 +275,7 @@ namespace Confiscated
             bool lookingBack=Keyboard.current!=null&&Keyboard.current.spaceKey.isPressed;
             if(lookingBack&&GameManager.Instance!=null&&GameManager.Instance.IsPlaying&&Time.timeScale>0)ContextualControlHints.Used(ContextualControlHints.Action.LookBack);
             // Head bob: the eyes dip on each footfall and rock a little from foot to foot. "Camera and VHS effects" scales it, off removes it.
-            float bob=DemoBuild.On?0:bobAmount*(chaseCamera!=null?chaseCamera.intensity:1),rock=Mathf.Sin(bobPhase)*bob;
+            float bob=bobAmount*(chaseCamera!=null?chaseCamera.intensity:1),rock=Mathf.Sin(bobPhase)*bob;
             cameraPivot.localRotation=Quaternion.Euler(new Vector3(pitch,lookingBack?180:0,-lean*leanRollDegrees-rock*bobRollDegrees)+(chaseCamera!=null?chaseCamera.ExhaustionSway:Vector3.zero));
             var p=cameraPivot.localPosition;p.x=lean*leanDistance+rock*bobSway;
             // Height is only touched while striding (and for the one frame that settles it), like the crouch: seats and set pieces place the camera themselves.
@@ -437,10 +437,10 @@ namespace Confiscated
             // Shuffling about under a desk scrapes the chair: a small noise nearby staff will come to check.
             if(UnderCover&&moved.magnitude>Time.deltaTime*.3f&&Time.time>=scrapeAt){scrapeAt=Time.time+.9f;NoiseEvents.Emit(transform.position,5,"desk scrape");}
             PlanarVelocity=Time.deltaTime>0?moved/Time.deltaTime:Vector3.zero;
-            // Full game: running feet carry. Once a second, and only when a hunter is near enough to hear and free to come and
+            // Running feet carry. Once a second, and only when a hunter is near enough to hear and free to come and
             // look, so the pencil marks at the player's feet mean "he heard that". Walking is silent.
             var run=SchoolRunController.Instance;
-            if(!DemoBuild.On&&IsSprinting&&run!=null&&run.RoundStarted&&Time.time>=runNoiseAt)
+            if(IsSprinting&&run!=null&&run.RoundStarted&&Time.time>=runNoiseAt)
             {
                 runNoiseAt=Time.time+1;
                 if(Hears(run.caretaker)||Hears(run.secondStaff))NoiseEvents.Emit(transform.position,RunningRadius,RunningSource);
