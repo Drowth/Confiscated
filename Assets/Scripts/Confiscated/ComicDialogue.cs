@@ -74,7 +74,7 @@ namespace Confiscated
             ["This is the last straw."]="SmithLastStraw",
             // Miss Tenison, lights on. Until these are recorded she keeps the placeholder babble.
             [DetentionBlackboard.Introduction]="TenisonBoards",
-            ["All three boards are clear. Clap the rubbers clean at the cleaning station."]="TenisonRubbers",
+            ["All three boards are clear. Now clap the rubbers clean."]="TenisonRubbers",
             ["Three clean boards and two clean rubbers, Smith."]="TenisonReminder",
             ["That will do, Master Smith. You may leave."]="TenisonLeave",
             ["This is detention. I would rather not see you here again."]="TenisonRules",
