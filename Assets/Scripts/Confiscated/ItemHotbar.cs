@@ -5,10 +5,10 @@ using UnityEngine.InputSystem;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only (inventory pass, 2026-12-19): one way to use everything on the hotbar. The mouse wheel or the number
+    /// Inventory pass, 2026-12-19: one way to use everything on the hotbar. The mouse wheel or the number
     /// on a square selects it (its number again puts it away), left click uses whatever is selected, G puts it down on the
     /// floor, and right click does nothing. Nothing selects itself: a new item takes its square and waits there.
-    /// Pad: the bumpers select, right trigger uses, d-pad down drops. The demo keeps each item's own keys.
+    /// Pad: the bumpers select, right trigger uses, d-pad down drops.
     /// Lives on the player, added by PlayerInventory.
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,8 +22,8 @@ namespace Confiscated
         public static string Id(Item item)=>item==Item.None?null:Ids[(int)item];
         /// <summary>The number key on the item's square.</summary>
         public static string Number(Item item)=>((int)item+1).ToString();
-        /// <summary>The player's hotbar, or null in the demo.</summary>
-        public static ItemHotbar On(Component player)=>DemoBuild.On||player==null?null:player.GetComponent<ItemHotbar>();
+        /// <summary>The player's hotbar.</summary>
+        public static ItemHotbar On(Component player)=>player==null?null:player.GetComponent<ItemHotbar>();
 
         public Item Selected{get;private set;}=Item.None;
         readonly bool[] seen=new bool[Count];

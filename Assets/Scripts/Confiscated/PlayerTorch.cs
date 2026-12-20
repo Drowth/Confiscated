@@ -27,8 +27,8 @@ namespace Confiscated
         /// <summary>Tests: skip the wait for a drain or a recharge.</summary>
         public void SetBattery(float value){Battery=Mathf.Clamp01(value);if(Battery>=RestartFraction)flat=false;}
         public bool HasTorch=>inventory!=null&&inventory.HasCarried(InventoryItemKind.Torch);
-        /// <summary>Full game: the torch only shines while it's the selected hotbar item (ItemHotbar). The demo lights it from anywhere on you.</summary>
-        public bool InHand=>DemoBuild.On?HasTorch:HasTorch&&Hotbar!=null&&Hotbar.IsSelected(ItemHotbar.Item.Torch);
+        /// <summary>The torch only shines while it's the selected hotbar item (ItemHotbar).</summary>
+        public bool InHand=>HasTorch&&Hotbar!=null&&Hotbar.IsSelected(ItemHotbar.Item.Torch);
         public bool IsOn=>beam!=null&&beam.enabled;
         public Light Beam=>beam;
         public void Configure(GameObject prefab)
@@ -63,14 +63,12 @@ namespace Confiscated
             if(!on&&flat){HudController.Instance?.SetStatus("Torch battery's flat. Give it a moment to recharge.",3);return false;}
             on=!on;ContextualControlHints.Used(ContextualControlHints.Action.Torch);return true;
         }
-        /// <summary>Full game: the torch is put away, switched off. Selecting it on the hotbar takes it out again.</summary>
+        /// <summary>The torch is put away, switched off. Selecting it on the hotbar takes it out again.</summary>
         public bool PutAway()
         {
-            if(DemoBuild.On||!InHand||GameManager.Instance==null||!GameManager.Instance.IsPlaying||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0)return false;
+            if(!InHand||GameManager.Instance==null||!GameManager.Instance.IsPlaying||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0)return false;
             Hotbar.PutAway();on=false;return true;
         }
-        // The demo's T key. The full game selects the torch on the hotbar and switches it with a left click (ItemHotbar).
-        void Update(){if(DemoBuild.On&&Keyboard.current!=null&&Keyboard.current.tKey.wasPressedThisFrame)Toggle();}
         /// <summary>Moves the held model (and, a little, the beam) with the player. Camera effects set to off still leaves a gentle version.</summary>
         void Sway(bool held)
         {
@@ -104,11 +102,10 @@ namespace Confiscated
             bool held=InHand;
             if(carried&&!wasCarried)
             {
-                if(DemoBuild.On){on=!Limited;HudController.Instance?.SetStatus(Limited?"Torch collected. Press T to turn it on / off. Its battery drains while it's on.":"Torch collected. Press T to turn it on / off.",7);}
-                else HudController.Instance?.SetStatus(Limited?"Torch collected. Pick it with 5 or the mouse wheel, then left click switches it on. Its battery drains while it's on.":"Torch collected. Pick it with 5 or the mouse wheel. Left click switches it on and off.",7);
+                HudController.Instance?.SetStatus(Limited?"Torch collected. Pick it with 5 or the mouse wheel, then left click switches it on. Its battery drains while it's on.":"Torch collected. Pick it with 5 or the mouse wheel. Left click switches it on and off.",7);
             }
             // Dark Mode: a torch put in your hand comes on by itself.
-            if(held&&!wasHeld&&!DemoBuild.On)on|=!Limited;
+            if(held&&!wasHeld)on|=!Limited;
             if(!held)on=false;wasCarried=carried;wasHeld=held;
             bool playing=GameManager.Instance!=null&&GameManager.Instance.IsPlaying;
             if(Limited&&playing&&Time.timeScale>0)
@@ -127,8 +124,7 @@ namespace Confiscated
                 // The library's darkness pulls exposure right down; the beam is lifted to match, so it still reads.
                 beam.intensity=baseIntensity*Mathf.Lerp(.45f,1,low)*(stutter?.15f:1)*LibraryDarkness.LiftFactor;
             }
-            if(DemoBuild.On){if(model!=null)model.SetActive(playing&&held&&!player.InputLocked);return;}
-            // Full game: the torch rises into view and sinks away as it is taken out and put back.
+            // The torch rises into view and sinks away as it is taken out and put back.
             if(beam==null)return;
             Sway(held);
             if(model!=null)model.SetActive(playing&&raise>0&&!player.InputLocked);

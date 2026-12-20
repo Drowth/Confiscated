@@ -32,8 +32,6 @@ namespace Confiscated
         float creditsAt = -1f;
         bool creditsShown;
         EndRunMenu endMenu;
-        /// <summary>The demo keeps its typed key line; the full game shows <see cref="EndRunMenu"/> buttons instead.</summary>
-        static string Keys(string line)=>DemoBuild.On?line:"";
 
         void Awake()
         {
@@ -87,8 +85,7 @@ namespace Confiscated
             if (!creditsShown && creditsAt >= 0 && Time.unscaledTime >= creditsAt)
             {
                 creditsShown = true;
-                if (DemoBuild.On) HudController.Instance?.ShowOverlay("THANKS FOR PLAYING", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+"\n\nThanks for playing CONFISCATED!\n\nR: retry   M: title / game modes"+(SchoolGameMode.DarkUnlocked?"\nDARK MODE UNLOCKED":""));
-                else HudController.Instance?.ShowOverlay("THANKS FOR PLAYING!", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+(SchoolGameMode.DarkUnlocked?"\n\nDARK MODE UNLOCKED":""));
+                HudController.Instance?.ShowOverlay("THANKS FOR PLAYING!", "A game by "+SchoolCredits.Creator+"\nTesters: "+SchoolCredits.TesterList+(SchoolGameMode.DarkUnlocked?"\n\nDARK MODE UNLOCKED":""));
             }
         }
         /// <summary>Twitch chat's part in this run, credited by name, for the results screens (empty without chat).</summary>
@@ -146,7 +143,7 @@ namespace Confiscated
                 HudController.Instance?.SetObjective("RUN ENDED");
                 int count = SchoolRunController.Instance != null ? SchoolRunController.Instance.Count : 0;
                 PrepareTimedResultsLayout();
-                HudController.Instance?.ShowOverlay("CAUGHT!", "The caretaker caught you.\nBelongings recovered: " + count + " / 5\n" + (SchoolRunController.Instance?.Timing.Result(false) ?? "") + ChatReport() + Keys("\n\nR / Enter: retry from the classroom   M: title / game modes"));
+                HudController.Instance?.ShowOverlay("CAUGHT!", "The caretaker caught you.\nBelongings recovered: " + count + " / 5\n" + (SchoolRunController.Instance?.Timing.Result(false) ?? "") + ChatReport());
                 bool portrait=CaretakerCaughtResults.Show(HudController.Instance);
                 if (endMenu != null) endMenu.Show(portrait, retryAvailableAt);
                 ScheduleCredits();
@@ -254,11 +251,11 @@ namespace Confiscated
                 EndingUnlocks.Unlock(EndingUnlocks.Ending.Completed);
             }
             if (SchoolGameMode.Dark) EndingUnlocks.Unlock(EndingUnlocks.Ending.DarkEscape);
-            HudController.Instance?.ShowOverlay(title, flavour + "\n" + report + ChatReport() + Keys("\n\nR: retry   M: title / game modes")+"\n"+(SchoolGameMode.Dark?"DARK MODE COMPLETE":"DARK MODE UNLOCKED - select it on the title screen."));
+            HudController.Instance?.ShowOverlay(title, flavour + "\n" + report + ChatReport() + "\n"+(SchoolGameMode.Dark?"DARK MODE COMPLETE":"DARK MODE UNLOCKED - select it on the title screen."));
             // After the time is frozen and the escape validated: exactly one upload per win. Caught runs never reach here.
             var hud = HudController.Instance;
             var board = hud != null && hud.overlay != null ? SteamLeaderboardView.Show(hud.overlay.transform, hud.overlayBody) : null;
-            if (!DemoBuild.On && endMenu != null && hud != null)
+            if (endMenu != null && hud != null)
             {
                 // Make room for the button row along the foot of the screen.
                 if (board != null) ((RectTransform)board.transform).anchoredPosition = new Vector2(0, 108);
@@ -277,8 +274,8 @@ namespace Confiscated
             Current = State.Won; EndRound();
             EndingUnlocks.Unlock(EndingUnlocks.Ending.Remembered);
             HudController.Instance?.SetObjective("REMEMBERED");
-            HudController.Instance?.ShowOverlay("REMEMBERED", "SECRET ENDING UNLOCKED\nYou came for five things that were yours.\nYou gave back the one that wasn't.\n\n" + SatchelReturn.Name + ". Class of 1986." + ChatReport() + Keys("\n\nR: retry   M: title / game modes"));
-            if (!DemoBuild.On && endMenu != null) endMenu.Show(false, Time.unscaledTime);
+            HudController.Instance?.ShowOverlay("REMEMBERED", "SECRET ENDING UNLOCKED\nYou came for five things that were yours.\nYou gave back the one that wasn't.\n\n" + SatchelReturn.Name + ". Class of 1986." + ChatReport());
+            if (endMenu != null) endMenu.Show(false, Time.unscaledTime);
             ScheduleCredits();
         }
 
@@ -289,7 +286,8 @@ namespace Confiscated
             SchoolRunController.Instance.PauseStaff();
             Current = State.Won; EndRound();
             HudController.Instance?.SetObjective("END OF THE DEMO");
-            HudController.Instance?.ShowOverlay("TO BE CONTINUED...", "Three more belongings. Two staff hunting you. One way out.\nThe full game also has Dark Mode, four endings and Steam leaderboards."+ChatReport()+"\n\nW: wishlist CONFISCATED! on Steam\nR: retry   M: title");
+            HudController.Instance?.ShowOverlay("TO BE CONTINUED...", "Three more belongings. Two staff hunting you. One way out.\nThe full game also has Dark Mode, four endings and Steam leaderboards."+ChatReport());
+            if (endMenu != null) endMenu.Show(false, Time.unscaledTime);
         }
 
         void EndRound()

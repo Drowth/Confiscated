@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only (Docs/Magpie.md). A light-fingered pupil who wanders the corridors humming the magpie rhyme. She
+    /// Docs/Magpie.md. A light-fingered pupil who wanders the corridors humming the magpie rhyme. She
     /// spots a pupil, calls "Ooh, shiny!" and runs at him; reaching him she snatches his newest belonging (never the
     /// phone; a toy if that's all he has) and keeps hold of it, keeping away from him. Hit her with a thrown ball (or
     /// have the photographer's flash go off in her face) and she drops it on the floor, runs off for ten
@@ -63,7 +63,7 @@ namespace Confiscated
 
         public static void Install(SchoolRunController owner)
         {
-            if(DemoBuild.On||owner==null||FindFirstObjectByType<MagpieStudent>()!=null)return;
+            if(owner==null||FindFirstObjectByType<MagpieStudent>()!=null)return;
             // Where staff patrol is where she wanders: corridors and halls, never the office or the library.
             var spots=new List<Vector3>();
             var office=FindFirstObjectByType<OfficeMission>();

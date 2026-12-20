@@ -71,7 +71,7 @@ namespace Confiscated.EditorTools
         static DemoModeReminder(){EditorApplication.playModeStateChanged+=change=>
         {
             if(change==PlayModeStateChange.EnteredPlayMode&&DemoBuild.On)
-                Debug.LogWarning("[Confiscated] DEMO MODE is ticked: this Play session is the demo, so full-game changes (torch sway, head bob, objective slip, Dark Mode story) are off. Untick Confiscated > Build > Toggle Demo Mode In Editor to play the full game.");
+                Debug.LogWarning("[Confiscated] DEMO MODE is ticked: this Play session is the demo, so the run stops at two belongings and the library, Dark Mode and the secret ending are off. Untick Confiscated > Build > Toggle Demo Mode In Editor to play the full game.");
         };}
     }
 }

@@ -5,9 +5,9 @@ using UnityEngine.Rendering.Universal;
 namespace Confiscated
 {
     /// <summary>
-    /// Graphics options for the full game: VSync, frame cap, render scale and shadow detail, kept in PlayerPrefs and applied before the
+    /// Graphics options: VSync, frame cap, render scale and shadow detail, kept in PlayerPrefs and applied before the
     /// first scene. VSync defaults to on, because both quality levels ship with vSyncCount 0 and no cap, which left the title and menus
-    /// running flat out. The demo (DemoBuild.On) never applies any of this and keeps the project defaults. Resolution and full screen are
+    /// running flat out. Resolution and full screen are
     /// set from the pause menu and remembered by Unity itself.
     /// </summary>
     public static class VideoSettings
@@ -16,7 +16,6 @@ namespace Confiscated
         public const float MinScale=.5f;
         /// <summary>Frames per second; 0 is no cap. Only used while VSync is off.</summary>
         public static readonly int[] Caps={0,30,60,90,120,144,165,240};
-        public static bool Active=>!DemoBuild.On;
         static UniversalRenderPipelineAsset asset;
         static bool captured;static float baseScale;static int baseMain,baseExtra,baseVSync,baseRate;
 
@@ -24,7 +23,7 @@ namespace Confiscated
         public static int FrameCap{get=>Mathf.Max(0,PlayerPrefs.GetInt(CapKey,0));set{PlayerPrefs.SetInt(CapKey,Mathf.Max(0,value));Apply();}}
         public static float RenderScale{get=>Mathf.Clamp(PlayerPrefs.GetFloat(ScaleKey,1),MinScale,1);set{PlayerPrefs.SetFloat(ScaleKey,Mathf.Clamp(value,MinScale,1));Apply();}}
         /// <summary>Low halves the shadow maps and the number of ceiling lights that cast (see ShadowLightBudget).</summary>
-        public static bool LowShadows{get=>Active&&PlayerPrefs.GetInt(ShadowKey,0)!=0;set{PlayerPrefs.SetInt(ShadowKey,value?1:0);Apply();}}
+        public static bool LowShadows{get=>PlayerPrefs.GetInt(ShadowKey,0)!=0;set{PlayerPrefs.SetInt(ShadowKey,value?1:0);Apply();}}
         public static void NextFrameCap(){int i=System.Array.IndexOf(Caps,FrameCap);FrameCap=Caps[(i+1)%Caps.Length];}
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -32,7 +31,6 @@ namespace Confiscated
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Apply()
         {
-            if(!Active)return;
             Capture();
             bool sync=VSync;int cap=FrameCap;
             QualitySettings.vSyncCount=sync?1:0;

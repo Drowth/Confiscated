@@ -8,7 +8,7 @@ namespace Confiscated
     /// with its count and key. A square appears the first time the item is picked up and stays for the run, greyed
     /// when used up. What each one is lives in the TAB inventory's tooltips and the codex, not here.
     /// Full game (streamer feedback, 2026-12-09): the torch gets a square too, each key is a drawn key cap sitting on the
-    /// square's corner and nudging until the item's first use, and each square is named underneath. The demo keeps the old bar.
+    /// square's corner and nudging until the item's first use, and each square is named underneath.
     /// Full game (inventory pass, 2026-12-19): the number on a square selects it (ItemHotbar), the selected square stands
     /// proud with an amber edge, and left click uses it. Sweets are spent by themselves, so their square has no number.
     /// </summary>
@@ -25,7 +25,6 @@ namespace Confiscated
         Slot[] slots;
         static readonly Color Paper=new(.94f,.91f,.79f),Ink=new(.08f,.12f,.1f),Lit=new(1f,.9f,.62f),Chalk=new(.93f,.91f,.78f);
         const float Size=78,Gap=10,WideGap=20,CapHeight=34;
-        static bool Clear=>!DemoBuild.On;
         enum Kind{Torch,Duck,Glue,Ball,Car,Sweets}
         sealed class Slot{public Kind kind;public string id;public Image panel,picture;public Text count;public RectTransform badge;public SketchBorder edge;public bool had;}
         static readonly Color Pencil=new(.1f,.14f,.12f),Picked=new(.86f,.52f,.12f);
@@ -57,13 +56,13 @@ namespace Confiscated
                 if(s.panel.gameObject.activeSelf!=s.had)s.panel.gameObject.SetActive(s.had);
                 if(!s.had)continue;
                 bool picked=hotbar!=null&&s.kind!=Kind.Sweets&&hotbar.IsSelected(Item(s.kind));
-                s.panel.rectTransform.anchoredPosition=new Vector2(x,picked?14:0);x-=Size+(Clear?WideGap:Gap);
-                if(Clear){s.edge.color=picked?Picked:Pencil;s.panel.rectTransform.localScale=Vector3.one*(picked?1.1f:1);}
+                s.panel.rectTransform.anchoredPosition=new Vector2(x,picked?14:0);x-=Size+WideGap;
+                s.edge.color=picked?Picked:Pencil;s.panel.rectTransform.localScale=Vector3.one*(picked?1.1f:1);
                 if(s.picture.sprite==null){s.picture.sprite=ItemCatalogue.Get(s.id)?.picture;s.picture.enabled=s.picture.sprite!=null;}
                 s.picture.color=n>0?Color.white:new Color(1,1,1,.3f);
                 bool lit=s.kind==Kind.Torch&&torch!=null&&torch.IsOn;
                 var face=lit?Lit:Paper;s.panel.color=new Color(face.r,face.g,face.b,n>0?.92f:.5f);
-                s.count.text=s.kind==Kind.Torch?(n==0||(Clear&&!torch.InHand)?"":lit?"ON":torch.Flat?"FLAT":"OFF"):n>1?"x"+n:n==0?"0":"";
+                s.count.text=s.kind==Kind.Torch?(n==0||!torch.InHand?"":lit?"ON":torch.Flat?"FLAT":"OFF"):n>1?"x"+n:n==0?"0":"";
                 if(s.badge!=null)
                 {
                     // Nudge the key until the player has used the item once.
@@ -90,11 +89,10 @@ namespace Confiscated
         {
             var parent=HudController.Instance.GetComponentInParent<Canvas>().transform;
             root=new GameObject("Quick access tools",typeof(RectTransform));root.transform.SetParent(parent,false);
-            var rect=root.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.right;rect.anchoredPosition=new Vector2(-24,Clear?52:24);rect.sizeDelta=new Vector2(Size,Size);
+            var rect=root.GetComponent<RectTransform>();rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.right;rect.anchoredPosition=new Vector2(-24,52);rect.sizeDelta=new Vector2(Size,Size);
             // Left to right in number order, so the wheel walks the bar the way it reads.
-            if(Clear)slots=new[]{Square(Kind.Duck,Items.Duck,"1","DUCK"),Square(Kind.Glue,Items.Glue,"2","GLUE"),Square(Kind.Ball,Items.Ball,"3","BALL"),
+            slots=new[]{Square(Kind.Duck,Items.Duck,"1","DUCK"),Square(Kind.Glue,Items.Glue,"2","GLUE"),Square(Kind.Ball,Items.Ball,"3","BALL"),
                 Square(Kind.Car,Items.RcCar,"4","RC CAR"),Square(Kind.Torch,Items.Torch,"5","TORCH"),Square(Kind.Sweets,Items.Sweets,null,"SWEETS")};
-            else slots=new[]{Square(Kind.Duck,Items.Duck,"1",null),Square(Kind.Glue,Items.Glue,"2",null),Square(Kind.Sweets,Items.Sweets,null,null)};
         }
         Slot Square(Kind kind,string id,string key,string name)
         {
@@ -107,14 +105,10 @@ namespace Confiscated
             var art=new GameObject("Picture",typeof(RectTransform),typeof(Image));art.transform.SetParent(go.transform,false);
             Stretch(art.GetComponent<RectTransform>(),9);s.picture=art.GetComponent<Image>();s.picture.preserveAspect=true;s.picture.raycastTarget=false;
             s.count=Label(go.transform,new Vector2(1,0),new Vector2(-6,4),20,TextAnchor.LowerRight);
-            if(Clear)
-            {
-                if(key!=null)s.badge=Badge(go.transform,key);
-                var label=Label(go.transform,new Vector2(.5f,0),new Vector2(0,-4),20,TextAnchor.UpperCenter);
-                label.rectTransform.pivot=new Vector2(.5f,1);label.rectTransform.sizeDelta=new Vector2(Size+WideGap,24);label.text=name;label.color=Chalk;
-                var outline=label.gameObject.AddComponent<Outline>();outline.effectColor=new Color(0,0,0,.85f);outline.effectDistance=new Vector2(1.5f,-1.5f);
-            }
-            else if(key!=null)Label(go.transform,new Vector2(0,1),new Vector2(6,-4),18,TextAnchor.UpperLeft).text=key;
+            if(key!=null)s.badge=Badge(go.transform,key);
+            var label=Label(go.transform,new Vector2(.5f,0),new Vector2(0,-4),20,TextAnchor.UpperCenter);
+            label.rectTransform.pivot=new Vector2(.5f,1);label.rectTransform.sizeDelta=new Vector2(Size+WideGap,24);label.text=name;label.color=Chalk;
+            var outline=label.gameObject.AddComponent<Outline>();outline.effectColor=new Color(0,0,0,.85f);outline.effectDistance=new Vector2(1.5f,-1.5f);
             go.SetActive(false);
             return s;
         }

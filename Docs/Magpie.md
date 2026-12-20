@@ -1,10 +1,10 @@
-# The Magpie, called Maggie in the game (full game only)
+# The Magpie, called Maggie in the game
 
 Renamed 2026-12-20 at Lee's request: every line the player reads calls her MAGGIE (subtitles, Smith's thoughts, the
 objective slip, the empty-box prompt). Code, file and clip names keep `Magpie`. None of her recordings says the name.
 
 A pupil who steals from the player, and the one threat that is chased rather than run from. `MagpieStudent.cs`
-(`MagpieStudent`, `MagpieDrop`). She does not exist in the demo: `MagpieStudent.Install` returns when `DemoBuild.On`.
+(`MagpieStudent`, `MagpieDrop`). She is in the demo too (since 2026-12-20), where the run ends at the second belonging, so there she only ever takes a ball, a duck or a sweet.
 
 ## What she does
 

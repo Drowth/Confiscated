@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only (streamer feedback, 2026-12-09): big key prompts under the crosshair. The first time a usable item
+    /// Streamer feedback, 2026-12-09: big key prompts under the crosshair. The first time a usable item
     /// turns up it says which number picks it and what a left click then does, until the player has used it; while the caretaker is chasing it says hold SPACE
     /// to look behind, until the player has done that in two chases. Lives on the player, added by PlayerInventory.
     /// </summary>

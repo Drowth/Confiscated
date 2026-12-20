@@ -1,6 +1,6 @@
-# Inventory and item controls (full game only)
+# Inventory and item controls
 
-Reworked 2026-12-19 after Lee's playtest: the hotbar felt inconsistent (a key per item, right click dropping the duck by accident, T for the torch). The demo keeps its old keys; everything here is behind `!DemoBuild.On`.
+Reworked 2026-12-19 after Lee's playtest: the hotbar felt inconsistent (a key per item, right click dropping the duck by accident, T for the torch). The demo uses the same scheme since 2026-12-20; its old per-item keys are gone.
 
 ## Controls
 
@@ -17,7 +17,7 @@ Squares are fixed: 1 duck, 2 glue, 3 ball, 4 RC car, 5 torch. Sweets have a squa
 
 ## Code
 
-- `ItemHotbar` (on the player, added by `PlayerInventory`) owns the selection and reads all item input. The item components (`ClockworkDecoy`, `GlueDeployer`, `BallThrower`, `RcCarDriver`, `PlayerTorch`) only read their own keys in the demo.
+- `ItemHotbar` (on the player, added by `PlayerInventory`) owns the selection and reads all item input. The item components (`ClockworkDecoy`, `GlueDeployer`, `BallThrower`, `RcCarDriver`, `PlayerTorch`) no longer read keys of their own.
 - The torch stays in the satchel; it shines while it is the selected square (`PlayerTorch.InHand`). The IN HAND square in the locker screen is no longer used by the torch.
 - `DroppedItem` is what G leaves on the floor (trigger on the Ignore Raycast layer, silent, no lure).
 - `PlayerInventory.QuickMove` is the Shift-click move.

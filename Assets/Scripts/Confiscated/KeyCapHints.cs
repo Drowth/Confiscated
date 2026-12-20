@@ -24,10 +24,10 @@ namespace Confiscated
         static Sprite Cell(Texture2D t,RectInt r)=>Sprite.Create(t,new Rect(r.x,r.y,r.width,r.height),new Vector2(.5f,.5f),100);
         static Sprite blank;
         static readonly Color CapInk=new(.1f,.16f,.29f);
-        /// <summary>Full game: keys without their own drawing (T, G, C...) get a blank drawn cap with the letter written on. The demo keeps plain text.</summary>
+        /// <summary>Keys without their own drawing (T, G, C...) get a blank drawn cap with the letter written on.</summary>
         static Sprite Blank(string key)
         {
-            if(DemoBuild.On||key.Length>3||key=="LMB"||key=="RMB")return null;
+            if(key.Length>3||key=="LMB"||key=="RMB")return null;
             if(blank==null){var t=Resources.Load<Texture2D>("Art/UI/T_UI_KeyCapBlank");if(t!=null)blank=Cell(t,new RectInt(34,34,188,188));}
             return blank;
         }

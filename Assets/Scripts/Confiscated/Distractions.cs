@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: what the bouncy ball and the RC car share (Docs/Distractions.md). Their models, pictures and sounds
+    /// What the bouncy ball and the RC car share (Docs/Distractions.md). Their models, pictures and sounds
     /// are looked up by name and fall back to stand-ins made here, so each piece of real art can land on its own; and their
     /// pickups are put out in code beside the spare wind-up ducks, so the hand-built scene is not touched.
     /// </summary>
@@ -183,12 +183,12 @@ namespace Confiscated
         /// <summary>
         /// Two balls beside spare wind-up ducks (on the same desk where there's room, otherwise on the floor by it), and the
         /// car on Classroom 4's teacher's desk in place of that room's duck, which waits in a dead end of the library maze
-        /// instead. An object in the scene named "Ball pickup spot", "Ball pickup spot 2" or "RC car pickup spot" moves that
+        /// instead. The demo's library is locked, so there the duck stays and the car stands beside it. An object in the scene named "Ball pickup spot", "Ball pickup spot 2" or "RC car pickup spot" moves that
         /// pickup to wherever it has been put (and leaves Classroom 4's duck where it is).
         /// </summary>
         public static void SpawnPickups()
         {
-            if(DemoBuild.On||SchoolRunController.Instance==null||Object.FindFirstObjectByType<DistractionPickup>()!=null)return;
+            if(SchoolRunController.Instance==null||Object.FindFirstObjectByType<DistractionPickup>()!=null)return;
             var ducks=Object.FindObjectsByType<DecoyPickup>(FindObjectsSortMode.None);
             // Art Room teacher's desk, where the glue used to stand, and Classroom 8's.
             Make("Bouncy ball - Art Room",false,Spot("Ball pickup spot",ducks,new Vector3(-5.17f,.92f,29.5f),new Vector2(.63f,0)));
@@ -197,14 +197,18 @@ namespace Confiscated
             DecoyPickup duck=null;
             foreach(var d in ducks)if((d.transform.position-classroom4).sqrMagnitude<4)duck=d;
             var alcove=GameObject.Find(MazeDuckAlcove);
-            if(GameObject.Find("RC car pickup spot")==null&&duck!=null&&alcove!=null)
+            if(!DemoBuild.On&&GameObject.Find("RC car pickup spot")==null&&duck!=null&&alcove!=null)
             {
-                // Done here, not in the scene, so the demo (library locked) keeps its duck in Classroom 4.
+                // Done here, not in the scene, so the demo keeps its duck in Classroom 4.
                 Vector3 desk=duck.transform.position;
                 duck.transform.position=alcove.transform.position;duck.name="Wind-up decoy - library maze";
                 Make("RC car - Classroom 4",true,desk);
             }
             else Make("RC car - Classroom 4",true,Spot("RC car pickup spot",ducks,classroom4,new Vector2(.5f,0)));
+            // The glue bottle stands in the library, which the demo keeps locked: there it goes back on the Art Room desk,
+            // on the other side of the duck from the ball.
+            var glue=DemoBuild.On?Object.FindFirstObjectByType<GluePickup>():null;
+            if(glue!=null){glue.transform.position=Spot("Glue pickup spot",ducks,new Vector3(-5.17f,.92f,29.5f),new Vector2(-.63f,0));glue.name="Glue bottle - Art Room";}
             // What the car is for: the vent beside the school office key cabinet, and the cover its key unlocks.
             AirVent.Install();
         }

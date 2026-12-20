@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: bouncy balls. Selected on the hotbar, left click throws one where you're looking; staff who hear it bounce go after it the way they go
+    /// Bouncy balls. Selected on the hotbar, left click throws one where you're looking; staff who hear it bounce go after it the way they go
     /// after the duck (ClockworkDecoy.Lure), following it as it rolls, and stamp on it. A ball nobody has stamped on can be
     /// picked up and thrown again. Lives on the player, added by PlayerInventory.
     /// </summary>

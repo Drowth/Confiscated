@@ -45,10 +45,10 @@ namespace Confiscated
             BuildCaretakerSeenIndicator();
             SetPrompt(null);
             SetHoldProgress(-1f);
-            if(!DemoBuild.On)PlaceStatusClear();
+            PlaceStatusClear();
         }
 
-        // Full game: spoken lines get their own strip, bottom centre, above the stamina / torch bars and the hotbar, so no
+        // Spoken lines get their own strip, bottom centre, above the stamina / torch bars and the hotbar, so no
         // line can run under them. They wrap inside StatusWidth (less on narrow screens), grow upwards and sit on a dark backing.
         const float StatusBottom=196,StatusWidth=1100,StatusMargin=60;
         Image statusBack;RectTransform hudCanvas;
@@ -156,8 +156,8 @@ namespace Confiscated
         {
             if (objectiveText == null) return;
             text ??= "";
-            // Full game: a changed objective is announced (ObjectiveAnnouncer). The demo just swaps the text.
-            if (!DemoBuild.On && text.Length > 0 && text != objectiveText.text) { if (announcer == null) announcer = gameObject.AddComponent<ObjectiveAnnouncer>(); announcer.Announce(text); }
+            // A changed objective is announced (ObjectiveAnnouncer).
+            if (text.Length > 0 && text != objectiveText.text) { if (announcer == null) announcer = gameObject.AddComponent<ObjectiveAnnouncer>(); announcer.Announce(text); }
             // An objective cleared before its slip appeared (it was queued behind dialogue) is no longer news.
             if (text.Length == 0 && announcer != null) announcer.Cancel();
             objectiveText.text = text;

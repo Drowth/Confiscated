@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: the RC car. Selected on the hotbar, left click sets it down and puts the view inside it; WASD drives it for as long as the battery
+    /// The RC car. Selected on the hotbar, left click sets it down and puts the view inside it; WASD drives it for as long as the battery
     /// lasts. Staff who hear it go after it the way they go after the duck (ClockworkDecoy.Lure), following it as it moves,
     /// and stamp on it if they get a boot to it. The player is left standing where they were, in plain sight, the whole time.
     /// The car has its own camera (the player's is switched off, never moved) and keeps to the floor staff can walk on.

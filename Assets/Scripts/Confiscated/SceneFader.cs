@@ -8,7 +8,7 @@ namespace Confiscated
 {
     /// <summary>
     /// Restart, retry and return to title load through here: a quick fade to black, the scene loads in the background, then it fades back in.
-    /// The reload's hitch lands on a black screen instead of freezing the last frame. The demo keeps its plain synchronous load.
+    /// The reload's hitch lands on a black screen instead of freezing the last frame.
     /// </summary>
     public class SceneFader : MonoBehaviour
     {
@@ -23,7 +23,6 @@ namespace Confiscated
 
         static void Go(Func<AsyncOperation> load,Action plain)
         {
-            if(DemoBuild.On){plain();return;}
             if(Busy)return;
             if(inst==null)Build();
             inst.StopAllCoroutines();inst.StartCoroutine(inst.Run(load));

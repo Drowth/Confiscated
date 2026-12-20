@@ -32,9 +32,6 @@ namespace Confiscated
         {
             movement=Player.GetComponent<FirstPersonController>();inventory=Player.GetComponent<PlayerInventory>();ringer=Player.GetComponent<PhoneRinger>();
             standingHeight=Player.ViewCamera.transform.localPosition.y;
-            // Keep spoken lines below the scene, clear of the objective at the top left. The full game places them itself (HudController.PlaceStatusClear).
-            var status=HudController.Instance?.statusText;
-            if(DemoBuild.On&&status!=null){var rect=status.rectTransform;rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);rect.anchoredPosition=new Vector2(0,15);rect.sizeDelta=new Vector2(1400,105);status.alignment=UnityEngine.TextAnchor.MiddleCenter;}
             phonePickup.enabled=false;phonePickup.phoneVisual.SetActive(false);phoneProp.SetActive(true);
             caretaker.Freeze();Current=Phase.PhoneRinging;Sit();
             FaceBlackboard();
@@ -175,8 +172,8 @@ namespace Confiscated
         void LateUpdate(){if(movement!=null&&GameManager.Instance.IsPlaying&&!IsComplete)Objective();}
         void Objective()
         {
-            // The buzz is not a task: the full game shows no objective until the phone is taken (demo text unchanged).
-            string next=Current==Phase.PhoneRinging?(DemoBuild.On?"Your phone just buzzed...":""):Current==Phase.Confiscation?"Your phone is being taken to the caretaker's office.":
+            // The buzz is not a task: no objective until the phone is taken.
+            string next=Current==Phase.PhoneRinging?"":Current==Phase.Confiscation?"Your phone is being taken to the caretaker's office.":
                 !PapersDelivered?"Deliver the newsletters to the office tray.":
                 GameManager.Instance.officeMission.OfficeUnlocked?"Recover your phone from the CONFISCATED box.":
                 inventory.HasCarried(InventoryItemKind.OfficeKey)?"Unlock the caretaker's office door.":

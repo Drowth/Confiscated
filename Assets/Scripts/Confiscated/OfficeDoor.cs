@@ -17,7 +17,7 @@ namespace Confiscated
         public bool closedForRun;
         [Tooltip("Shut during the classroom errand; an ordinary door once the escape run begins.")]
         public bool closedDuringLessons;
-        // The demo keeps the lesson doors shut all run, so it stays in the part of the school before them.
+        // The demo keeps the lesson doors shut all run: the library and the rooms behind them are in the full game.
         public bool LessonLocked => closedDuringLessons && (SchoolRunController.LessonsInProgress || DemoBuild.On && SchoolRunController.Instance != null);
         [Tooltip("The main entrance: shut for the whole run, and holding E on it with all five belongings is the escape.")]
         public bool mainExit;

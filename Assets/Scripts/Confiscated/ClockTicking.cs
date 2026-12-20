@@ -2,7 +2,7 @@ using UnityEngine;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only: the school's wall clocks tick. A quiet looping recording (Resources/Audio/ClockTicking) plays from
+    /// The school's wall clocks tick. A quiet looping recording (Resources/Audio/ClockTicking) plays from
     /// each clock and is only heard close to it. Put on by name from <see cref="SchoolRunController"/>, so the scene is
     /// not touched; an object named "Ticking clock" anywhere in the scene ticks too.
     /// </summary>
@@ -12,7 +12,6 @@ namespace Confiscated
         const float Loudness=.3f,Near=.8f,Far=7f;
         public static void Install()
         {
-            if(DemoBuild.On)return;
             var clip=Resources.Load<AudioClip>("Audio/ClockTicking");if(clip==null)return;
             foreach(var name in Clocks)
             {

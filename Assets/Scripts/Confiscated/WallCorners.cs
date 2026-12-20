@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 namespace Confiscated
 {
     /// <summary>
-    /// Tidy wall corners (full game only). Built at runtime from the bounds of every renderer wearing the corridor wall
+    /// Tidy wall corners. Built at runtime from the bounds of every renderer wearing the corridor wall
     /// paint, so hand edits to the walls are picked up and nothing is saved into SchoolLayout.unity.
     /// - Walls that meet at a corner each stop on the other's centre line, which leaves a 7.5 cm notch on the outside of
     ///   every corner. Each notch gets a filler in the wall's own paint (same world-space UVs, so the dado band carries round).
@@ -33,7 +33,7 @@ namespace Confiscated
         static void Hook(){SceneManager.sceneLoaded-=Loaded;SceneManager.sceneLoaded+=Loaded;}
         static void Loaded(Scene scene,LoadSceneMode mode)
         {
-            if(DemoBuild.On||scene.name!="SchoolLayout"||GameObject.Find(RootName)!=null)return;
+            if(scene.name!="SchoolLayout"||GameObject.Find(RootName)!=null)return;
             try{Build(scene);}
             catch(System.Exception e){Debug.LogWarning("[WallCorners] Skipped: "+e.Message);}
             finally{xs=ys=zs=null;solid=null;ceilings.Clear();posts.Clear();}

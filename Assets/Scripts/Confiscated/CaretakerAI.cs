@@ -273,9 +273,9 @@ namespace Confiscated
             }
             if (searchStep >= searchPoints) { ResumePatrol(); return; }
             searchStep++;
-            // Full game: he looks further afield, and first the way the player was running, as far as the first wall.
-            float reach = DemoBuild.On ? searchRadius : Mathf.Max(searchRadius, 8f);
-            bool ahead = !DemoBuild.On && searchStep == 1 && lastSeenHeading.sqrMagnitude > .01f;
+            // He looks further afield, and first the way the player was running, as far as the first wall.
+            float reach = Mathf.Max(searchRadius, 8f);
+            bool ahead = searchStep == 1 && lastSeenHeading.sqrMagnitude > .01f;
             Vector3 candidate = lastSeenPos + (ahead ? lastSeenHeading : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized) * reach;
             if (ahead && NavMesh.SamplePosition(lastSeenPos, out var from, 1f, NavMesh.AllAreas) && NavMesh.Raycast(from.position, candidate, out var wall, NavMesh.AllAreas)) candidate = wall.position;
             if (NavMesh.SamplePosition(candidate, out var hit, ahead ? 2f : reach, NavMesh.AllAreas)) GoTo(hit.position, investigateSpeed);

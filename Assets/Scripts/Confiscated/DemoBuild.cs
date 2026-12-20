@@ -4,7 +4,9 @@ namespace Confiscated
 {
     /// <summary>
     /// The Steam demo is this same game built with the CONFISCATED_DEMO define (menu Confiscated/Build/Windows Demo Candidate).
-    /// The run stops after <see cref="ItemCap"/> belongings on a wishlist card; Dark Mode, achievements and leaderboards stay in the full game.
+    /// The run stops after <see cref="ItemCap"/> belongings on a wishlist card. It plays like the full game (hotbar, ball, RC car and vent,
+    /// Maggie, the voices) but Dark Mode, the library, the satchel and the REMEMBERED ending, the Copycat's memories, the closing diary,
+    /// the X-ray specs vote, achievements and leaderboards stay in the full game.
     /// </summary>
     public static class DemoBuild
     {
@@ -25,7 +27,7 @@ namespace Confiscated
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Show(){var go=new GameObject("Demo mode label (editor only)");go.hideFlags=HideFlags.DontSave;DontDestroyOnLoad(go);go.AddComponent<DemoModeLabel>();}
-        void OnGUI(){GUI.color=new Color(1,.85f,.2f);GUI.Label(new Rect(8,Screen.height-24,420,22),"DEMO MODE (editor): full-game changes are off");}
+        void OnGUI(){GUI.color=new Color(1,.85f,.2f);GUI.Label(new Rect(8,Screen.height-24,420,22),"DEMO MODE (editor): item cap on; library, Dark Mode and secret ending off");}
     }
 #endif
 }

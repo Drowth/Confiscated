@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Confiscated
 {
     /// <summary>
-    /// Full game only (playtest feedback, 2026-12-09): a changed objective gets a moment of ceremony. A paper slip stamps in
+    /// Playtest feedback, 2026-12-09: a changed objective gets a moment of ceremony. A paper slip stamps in
     /// at the top of the screen with a two-note chime, reads "NEW OBJECTIVE" over the new instruction, then flies into the
     /// top-left objective text, which glows warm for a few seconds. Waits out dialogue and pauses. Added by HudController.
     /// </summary>

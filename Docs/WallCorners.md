@@ -1,6 +1,6 @@
 # Wall corners
 
-Full game only (`DemoBuild.On` skips it). `Assets/Scripts/Confiscated/WallCorners.cs` runs once when `SchoolLayout` loads and
+Demo and full game. `Assets/Scripts/Confiscated/WallCorners.cs` runs once when `SchoolLayout` loads and
 builds three collider-free, shadow-free meshes under a runtime object called `Wall corners (runtime)`. Nothing is saved into
 the scene, so hand edits to walls are picked up on the next Play.
 

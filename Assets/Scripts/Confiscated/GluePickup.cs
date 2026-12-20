@@ -7,7 +7,7 @@ namespace Confiscated
         public bool Taken {get;private set;}
         void Start()=>CollectibleMotion.Attach(visual);
         public override string GetPrompt(PlayerInteractor p)=>Taken?null:
-            p.GetComponent<GlueDeployer>()?.Charges>=GlueDeployer.Capacity?"You already have a glue bottle.":(DemoBuild.On?"F: take glue (2 / G to drop)":"F: take the glue");
+            p.GetComponent<GlueDeployer>()?.Charges>=GlueDeployer.Capacity?"You already have a glue bottle.":"F: take the glue";
         public override bool CanInteract(PlayerInteractor p)=>!Taken&&p.GetComponent<GlueDeployer>()!=null&&p.GetComponent<GlueDeployer>().Charges<GlueDeployer.Capacity;
         public override void Interact(PlayerInteractor p)
         {
