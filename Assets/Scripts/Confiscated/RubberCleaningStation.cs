@@ -34,7 +34,7 @@ namespace Confiscated
         void OnDisable(){Close();}
         void OnDestroy(){Close();if(clapSound!=null)Destroy(clapSound);if(cleanSound!=null)Destroy(cleanSound);}
         public override bool CanInteract(PlayerInteractor p)=>detention!=null&&detention.Active&&detention.BoardsCleared==3&&!Clean;
-        public override string GetPrompt(PlayerInteractor p)=>Clean?"The rubbers are clean.":detention!=null&&detention.Active?detention.BoardsCleared==3?"F: clap the dusty board rubbers clean":"Clear all three blackboards first ("+detention.BoardsCleared+" / 3).":"Board-rubber cleaning station";
+        public override string GetPrompt(PlayerInteractor p)=>Clean?"The rubbers are clean.":detention!=null&&detention.Active?detention.BoardsCleared==3?"F: clap the dusty board rubbers clean":"Clear all three blackboards first ("+detention.BoardsCleared+" / 3).":"Board rubbers";
         public override void Interact(PlayerInteractor p){if(CanInteract(p))Open(p);}
         public void ResetCleaning()
         {
