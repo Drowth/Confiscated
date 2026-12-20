@@ -79,6 +79,22 @@ namespace Confiscated
             ["That will do, Master Smith. You may leave."]="TenisonLeave",
             ["This is detention. I would rather not see you here again."]="TenisonRules",
         };
+        /// <summary>
+        /// Once the round has started a line is a subtitle, not a balloon, so nothing above speaks it. Miss Tenison's
+        /// detention lines are said from where she stands instead. Returns the clip's length, or 0 if there is nothing
+        /// to play. Full game only.
+        /// </summary>
+        public static float PlayWorldVoice(string caption)
+        {
+            const string who="Miss D Tenison: ";
+            if(DemoBuild.On||caption==null||!caption.StartsWith(who))return 0;
+            if(!recordedLines.TryGetValue(caption.Substring(who.Length).Trim(),out var clipName))return 0;
+            var teacher=GameManager.Instance!=null&&GameManager.Instance.detention!=null?GameManager.Instance.detention.teacher:null;
+            var clip=Resources.Load<AudioClip>("Audio/"+clipName);
+            if(teacher==null||clip==null)return 0;
+            var voice=teacher.GetComponent<DarkModeVoice>();if(voice==null)voice=teacher.gameObject.AddComponent<DarkModeVoice>();
+            voice.Play(clip);return clip.length;
+        }
 
         // A short compulsory conversation uses the same camera/input ownership as other dialogue,
         // but finishes itself. Normal teacher/phone dialogue retains its manual advance behaviour.
