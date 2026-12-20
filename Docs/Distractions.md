@@ -42,6 +42,9 @@ Neither exists in the demo: the components are only added when `DemoBuild.On` is
 - Objective line while the cabinet is shut: fetch the car, then drive it into the vent, then unlock the cabinet.
 - Duct textures (Lee's, 20 Dec): `Assets/Resources/Art/Vent/T_Vent_Wall.png`, `T_Vent_Floor.png`, `T_Vent_Ceiling.png`, tiling,
   one tile per 0.8 m square. Overwrite to change; a missing one falls back to plain grey.
+- Optional drawn art, picked up by name (prompts: project file story/ArtPrompts_Vent.md): in `Assets/Resources/Art/Vent/`
+  `T_Vent_Mouth.png`, `T_Vent_Grille.png`, `T_CabinetCover.png`, `T_Vent_Exit.png`; in `Assets/Resources/Art/Items/`
+  `T_Item_CabinetKey.png` (icon, and the key seen in the duct). Each missing one stays as boxes.
 - Vent, duct and cover are built in code (primitives, placeholder look). The duct sits 30 m straight down under the
   vent. The scene is untouched. If the vent finds no bare wall or no floor in front of it, nothing is locked.
 - Demo: none of this. The cabinet is open as before.
