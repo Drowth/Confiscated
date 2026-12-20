@@ -436,7 +436,22 @@ namespace Confiscated
             if(IsSprinting)ContextualControlHints.Used(ContextualControlHints.Action.Run);
             // Shuffling about under a desk scrapes the chair: a small noise nearby staff will come to check.
             if(UnderCover&&moved.magnitude>Time.deltaTime*.3f&&Time.time>=scrapeAt){scrapeAt=Time.time+.9f;NoiseEvents.Emit(transform.position,5,"desk scrape");}
+            PlanarVelocity=Time.deltaTime>0?moved/Time.deltaTime:Vector3.zero;
+            // Full game: running feet carry. Once a second, and only when a hunter is near enough to hear and free to come and
+            // look, so the pencil marks at the player's feet mean "he heard that". Walking is silent.
+            var run=SchoolRunController.Instance;
+            if(!DemoBuild.On&&IsSprinting&&run!=null&&run.RoundStarted&&Time.time>=runNoiseAt)
+            {
+                runNoiseAt=Time.time+1;
+                if(Hears(run.caretaker)||Hears(run.secondStaff))NoiseEvents.Emit(transform.position,RunningRadius,RunningSource);
+            }
         }
+        public const string RunningSource="running";
+        public const float RunningRadius=10;
+        float runNoiseAt;
+        /// <summary>Ground velocity from the last frame the player moved under their own control.</summary>
+        public Vector3 PlanarVelocity { get; private set; }
+        bool Hears(CaretakerAI staff)=>staff!=null&&staff.WouldHear(transform.position,RunningRadius);
 
         static void SetCursorLocked(bool locked)
         {

@@ -118,7 +118,7 @@ namespace Confiscated
         }
         public void BeginRound(float firstPulseDelay = 12)
         {
-            if(RoundStarted)return; caretaker.CompleteOpeningRoute();RoundStarted = true; Timing.Start(timingMode ?? (Has(0)?"Phone start":"Lesson start")); pursuitPulse=Time.time+firstPulseDelay;
+            if(RoundStarted)return; caretaker.CompleteOpeningRoute();RoundStarted = true; Timing.Start(timingMode ?? (Has(0)?"Phone start":"Lesson start")); pursuitPulse=Time.time+firstPulseDelay;caretaker.HoldSweep(firstPulseDelay);
             ClockworkDecoy.ResetRunTally();
             period.Player.GetComponent<PlayerInventory>().RemoveCarried(InventoryItemKind.HallPass);
             caretaker.ResumeAfterDetention(5);
@@ -225,9 +225,11 @@ namespace Confiscated
             if(retryKeyWindowPending&&hasOfficeKey)
             {retryKeyWindowPending=false;caretaker.ResumeAfterDetention(5);}
             if(diningDoorOpened)TryStartKeyDistraction();
-            if (RoundStarted && !retryKeyWindowPending && Time.time >= pursuitPulse)
+            // Demo: a sweep on a fixed clock, lost if he's busy when it comes round. Full game: whenever he has been on his round
+            // with no sight or sound of the player for long enough, so it can't be missed (asked again each second until he goes).
+            if (RoundStarted && !retryKeyWindowPending && Time.time >= pursuitPulse && (DemoBuild.On || caretaker.CluelessSeconds >= Mathf.Lerp(35, 20, Count / 5f)))
             {
-                pursuitPulse = Time.time + Mathf.Lerp(28, 12, Count / 5f);
+                pursuitPulse = Time.time + (DemoBuild.On ? Mathf.Lerp(28, 12, Count / 5f) : 1);
                 // Investigate an approximate area, never supply a hidden player's exact position.
                 Vector3 p = period.Player.transform.position;
                 Vector3 approximate = new Vector3(Mathf.Round(p.x / 14) * 14, 0, Mathf.Round(p.z / 14) * 14);
@@ -263,7 +265,7 @@ namespace Confiscated
                 // Protect the conversation on fresh days as well as retries.
                 caretaker.CompleteOpeningRoute();
                 caretaker.ResumeAfterDetention(conversation);
-                pursuitPulse=Time.time+conversation;
+                pursuitPulse=Time.time+conversation;caretaker.HoldSweep(conversation);
                 keyWindowOffered = true;
                 Vector3 away= lady!=null?lady.transform.position-spot:spot-dock;away.y=0;
                 caretaker.Chat(spot, away.normalized, KeyWindowSeconds);

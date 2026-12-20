@@ -55,6 +55,12 @@ namespace Confiscated
         Vector3 pointOfInterest;
         float lookUntil;
         float lastSeenTime;
+        // Which way the player was going when last seen (the search starts that way), and since when he's had no idea
+        // where they are: on his round, nothing seen, nothing heard (SchoolRunController sends him to their area).
+        Vector3 lastSeenHeading;
+        float cluelessSince;
+        public float CluelessSeconds=>state==State.Patrol&&!chatting?Mathf.Max(0,Time.time-cluelessSince):0;
+        public void HoldSweep(float seconds){cluelessSince=Mathf.Max(cluelessSince,Time.time+seconds);}
         // Set when the player gets under a desk while he can see them (or has only just lost them): he goes straight to them.
         float sawDuckUntil;
         Vector3 lastSeenPos;
@@ -163,10 +169,13 @@ namespace Confiscated
             {
                 lastSeenTime = Time.time;
                 lastSeenPos = player.position;
+                Vector3 going=PlayerBody!=null?PlayerBody.PlanarVelocity:Vector3.zero;
+                if(going.sqrMagnitude>.25f)lastSeenHeading=going.normalized;
                 suspicion = passCheck!=null&&passCheck.WitnessedOffence?1f:Mathf.Min(1f, suspicion + Time.deltaTime / suspicionSeconds);
                 if (state != State.Chase && suspicion >= 1f) EnterChase();
             }
             else suspicion = Mathf.Max(0f, suspicion - Time.deltaTime / (suspicionSeconds * 2f));
+            if((sees||state!=State.Patrol||chatting)&&cluelessSince<Time.time)cluelessSince=Time.time;
 
             switch (state)
             {
@@ -264,8 +273,12 @@ namespace Confiscated
             }
             if (searchStep >= searchPoints) { ResumePatrol(); return; }
             searchStep++;
-            Vector3 candidate = lastSeenPos + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * searchRadius;
-            if (NavMesh.SamplePosition(candidate, out var hit, searchRadius, NavMesh.AllAreas)) GoTo(hit.position, investigateSpeed);
+            // Full game: he looks further afield, and first the way the player was running, as far as the first wall.
+            float reach = DemoBuild.On ? searchRadius : Mathf.Max(searchRadius, 8f);
+            bool ahead = !DemoBuild.On && searchStep == 1 && lastSeenHeading.sqrMagnitude > .01f;
+            Vector3 candidate = lastSeenPos + (ahead ? lastSeenHeading : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized) * reach;
+            if (ahead && NavMesh.SamplePosition(lastSeenPos, out var from, 1f, NavMesh.AllAreas) && NavMesh.Raycast(from.position, candidate, out var wall, NavMesh.AllAreas)) candidate = wall.position;
+            if (NavMesh.SamplePosition(candidate, out var hit, ahead ? 2f : reach, NavMesh.AllAreas)) GoTo(hit.position, investigateSpeed);
             arrivedAtPoi = false;
         }
 
@@ -340,6 +353,7 @@ namespace Confiscated
         {
             suspicion = 0f;
             ignorePlayerUntil = Time.time + graceSeconds;
+            HoldSweep(graceSeconds);
             cutoutMotion?.SetFrozen(IsGlued);
             ResumePatrol();
         }
@@ -477,7 +491,7 @@ namespace Confiscated
             arrivedAtPoi = false;
             pointOfInterest = pos;
             if (NavMesh.SamplePosition(pos, out var hit, 2f, NavMesh.AllAreas)) pointOfInterest = hit.position;
-            HudController.Instance?.SetStatus(source == "phone" ? "He heard the phone!" : source == DoorSlam.Source ? "He heard the door slam. He's coming to look!" : source == "search sweep" ? "He's checking the area. Stay out of sight." : "He heard something...", 2f);
+            HudController.Instance?.SetStatus(source == "phone" ? "He heard the phone!" : source == DoorSlam.Source ? "He heard the door slam. He's coming to look!" : source == "search sweep" ? "He's checking the area. Stay out of sight." : source == FirstPersonController.RunningSource ? "He heard you running!" : "He heard something...", 2f);
             if (source != "search sweep") Say(heardTake++ % 2 == 0 ? "CaretakerWhosThere" : "CaretakerHeardThat");
             GoTo(pointOfInterest, investigateSpeed);
         }
