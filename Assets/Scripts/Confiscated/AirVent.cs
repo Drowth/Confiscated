@@ -43,6 +43,7 @@ namespace Confiscated
             "Fetch the RC CAR from CLASSROOM 4 for the AIR VENT in the SCHOOL OFFICE.";
 
         bool fetched;GameObject cover;Material paint;readonly System.Collections.Generic.Dictionary<Color,Material> paints=new();
+        readonly System.Collections.Generic.Dictionary<string,Material> skins=new();
         Vector3 mouth,outward,start,exit,keySpot;
         Transform duct,key;RcCarDriver driver;bool inDuct,carrying,armed=true;
 
@@ -116,12 +117,13 @@ namespace Confiscated
             int rows=Plan.Length,cols=Plan[0].Length;
             Vector3 At(int r,int c)=>duct.position+new Vector3((c-(cols-1)*.5f)*Cell,0,(rows-1-r)*Cell);
             Vector3 middle=new Vector3(0,0,(rows-1)*.5f*Cell),span=new Vector3(cols*Cell,.1f,rows*Cell);
-            Slab(duct,"Floor",middle+Vector3.down*.05f,span,Duct,0,true);
-            Slab(duct,"Lid",middle+Vector3.up*(Height+.05f),span,Duct,0,true);
+            // Scratched tin, a square of it to each square of the plan (Resources/Art/Vent); plain grey where a picture is missing.
+            Skin(Slab(duct,"Floor",middle+Vector3.down*.05f,span,Duct,0,true),"T_Vent_Floor",new Vector2(cols,rows));
+            Skin(Slab(duct,"Lid",middle+Vector3.up*(Height+.05f),span,Duct,0,true),"T_Vent_Ceiling",new Vector2(cols,rows));
             for(int r=0;r<rows;r++)for(int c=0;c<cols;c++)
             {
                 char what=Plan[r][c];Vector3 local=At(r,c)-duct.position;
-                if(what=='#'){Slab(duct,"Duct wall",local+Vector3.up*Height*.5f,new Vector3(Cell,Height,Cell),Duct,0,true);continue;}
+                if(what=='#'){Skin(Slab(duct,"Duct wall",local+Vector3.up*Height*.5f,new Vector3(Cell,Height,Cell),Duct,0,true),"T_Vent_Wall",Vector2.one);continue;}
                 if(what=='S')start=At(r,c);
                 else if(what=='E')
                 {
@@ -145,7 +147,21 @@ namespace Confiscated
             var go=new GameObject(name);go.transform.SetParent(duct,false);go.transform.localPosition=local;
             var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=colour;light.range=range;light.intensity=intensity;light.shadows=LightShadows.None;
         }
-        void Slab(Transform parent,string name,Vector3 at,Vector3 size,Color colour,int layer=2,bool solid=false)
+        void Skin(Renderer on,string picture,Vector2 tiles)
+        {
+            if(!skins.TryGetValue(picture,out var m)||m==null)
+            {
+                var texture=Resources.Load<Texture2D>("Art/Vent/"+picture);if(texture==null)return;
+                // Held a little under full brightness: it is a duct, and the headlights do the rest.
+                var tint=new Color(.8f,.8f,.8f);
+                m=new Material(on.sharedMaterial){name=picture,mainTexture=texture,mainTextureScale=tiles,color=tint};
+                if(m.HasProperty("_BaseMap")){m.SetTexture("_BaseMap",texture);m.SetTextureScale("_BaseMap",tiles);}
+                if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
+                skins[picture]=m;
+            }
+            on.sharedMaterial=m;
+        }
+        Renderer Slab(Transform parent,string name,Vector3 at,Vector3 size,Color colour,int layer=2,bool solid=false)
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.layer=layer;go.transform.SetParent(parent,false);
             go.transform.localPosition=at;go.transform.localScale=size;
@@ -157,7 +173,7 @@ namespace Confiscated
                 m.color=colour;if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",colour);
                 paints[colour]=m;
             }
-            go.GetComponent<Renderer>().sharedMaterial=m;
+            var drawn=go.GetComponent<Renderer>();drawn.sharedMaterial=m;return drawn;
         }
 
         public override string GetPrompt(PlayerInteractor p)=>fetched?null:"An air vent, far too small for you. An RC CAR would fit: drive it in.";
