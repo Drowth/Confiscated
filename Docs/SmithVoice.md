@@ -17,7 +17,7 @@ Without the file the line is text only, as before. The demo never plays them (`D
 | `SmithLastStraw` | This is the last straw. | Spoken, after the phone is confiscated (`ComicDialogue.recordedLines`) |
 | `SmithTorch` | Perfect. I can get my stuff back in the dark! But first… my torch. It's still in my locker. | Dark Mode, after the power cut |
 | `SmithNoTorch` | I really should get my torch from the locker. | Thought, entering the library without it |
-| `SmithLegend` | The chatterbox said if I see anything in here... stand still and turn my torch off. | Thought, first time in the library after the rumour |
+| `SmithLegend` | That kid said if I see anything in here... stand still and turn my torch off. | Thought, first time in the library after the rumour |
 | `SmithSomeoneElse` | Someone else is in here... hiding in the shelves. | Thought, the Copycat |
 | `SmithMaggie` | That's Maggie. She nicks anything she can reach. Run, or give her something else to look at. | Thought, first time she spots him |
 | `SmithStuff` | She's got my stuff! Hit her with a ball and she'll drop it. | Thought, when she takes something |
