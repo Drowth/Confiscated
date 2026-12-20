@@ -21,7 +21,7 @@ namespace Confiscated
     {
         public const int Capacity=1;
         public const float BatterySeconds=20,HearingRange=16;
-        const float TopSpeed=5.5f,ReverseSpeed=2.4f,Acceleration=9,TurnDegrees=150,WreckSeconds=30;
+        const float TopSpeed=5.5f,DuctSpeed=2.2f,ReverseSpeed=2.4f,Acceleration=9,TurnDegrees=150,WreckSeconds=30;
         /// <summary>How strongly the chase's VHS tape look lies over the car's view (the chase itself is .28). F8 scales or removes it.</summary>
         const float TapeLook=.3f;
         static readonly Color Paper=new(.94f,.91f,.79f),Ink=new(.08f,.12f,.1f),Chalk=new(.93f,.91f,.78f),Charge=new(.86f,.68f,.2f),Low=new(.72f,.2f,.16f);
@@ -67,13 +67,16 @@ namespace Confiscated
             // Something else may hand the controls back (the library shadow letting go): they stay with the car.
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             if(Time.timeScale<=0||PauseMenu.IsOpen)return;
-            // Down the air vent it drives itself, and the battery is not run down for it.
-            if(AirVent.Fetching(this)){ShowHud();return;}
             if(Pressed&&Time.frameCount!=begunFrame){Stop("You've let go of the controller.");return;}
-            Battery-=Time.deltaTime;
+            // Into the air vent, the key, and back out (AirVent): it may move the car, and whether it is in the duct.
+            AirVent.Tick(this);bool duct=AirVent.InDuct;
+            Drive(duct);
+            // Only the motor runs the battery down: sitting still with the headlights on costs nothing, and crawling
+            // through the duct costs half.
+            if(Mathf.Abs(speed)>.15f)Battery-=Time.deltaTime*(duct?.5f:1);
             if(Battery<=0){Battery=0;Stop("");return;}
-            Drive();
-            if(Time.time>=nextLure)Call();
+            // Nobody hears it from inside the wall.
+            if(!duct&&Time.time>=nextLure)Call();
             ShowHud();
         }
 
@@ -185,7 +188,7 @@ namespace Confiscated
             }
         }
 
-        void Drive()
+        void Drive(bool duct)
         {
             var kb=Keyboard.current;var pad=Gamepad.current;float gas=0,steer=0;
             if(kb!=null)
@@ -195,7 +198,8 @@ namespace Confiscated
             }
             if(pad!=null){var stick=pad.leftStick.ReadValue();if(Mathf.Abs(stick.y)>.2f)gas=stick.y;if(Mathf.Abs(stick.x)>.2f)steer=stick.x;}
             float dt=Time.deltaTime;
-            speed=Mathf.MoveTowards(speed,gas>0?gas*TopSpeed:gas*ReverseSpeed,Acceleration*dt);
+            // The duct is tight: it crawls in there.
+            speed=Mathf.MoveTowards(speed,gas>0?gas*(duct?DuctSpeed:TopSpeed):gas*(duct?DuctSpeed*.7f:ReverseSpeed),Acceleration*dt);
             // Steers like a car once it's rolling, and still creeps round on the spot so a wall is never a dead end.
             float grip=Mathf.Abs(speed)<.4f?.55f:Mathf.Sign(speed)*Mathf.Clamp01(Mathf.Abs(speed)/1.5f);
             var car=Car.transform;car.Rotate(0,steer*TurnDegrees*grip*dt,0,Space.World);
@@ -204,15 +208,17 @@ namespace Confiscated
             {
                 Vector3 to=from+step;bool bumped=false;
                 // The edge of the floor staff can walk on, then anything solid standing on it (a shut door, a bin, a teacher).
-                if(NavMesh.Raycast(from,to,out var edge,NavMesh.AllAreas)){to=edge.position;bumped=true;}
-                else if(Physics.SphereCast(from+Vector3.up*.17f,.1f,step.normalized,out var hit,step.magnitude+.18f,~(1<<2),QueryTriggerInteraction.Ignore)&&hit.normal.y<.5f&&!hit.transform.IsChildOf(transform))
+                // In the duct there is no such floor: only its walls, and the car is given its full width against them.
+                if(!duct&&NavMesh.Raycast(from,to,out var edge,NavMesh.AllAreas)){to=edge.position;bumped=true;}
+                else if(Physics.SphereCast(from+Vector3.up*.2f,duct?.16f:.1f,step.normalized,out var hit,step.magnitude+(duct?.1f:.18f),~(1<<2),QueryTriggerInteraction.Ignore)&&hit.normal.y<.5f&&!hit.transform.IsChildOf(transform))
                 {to=from;bumped=true;}
                 if(bumped)
                 {
-                    if(Mathf.Abs(speed)>2&&Time.time-lastBump>.3f){lastBump=Time.time;TempAudio.PlayAt(TempAudio.Thud,from,.5f);}
+                    if(Mathf.Abs(speed)>(duct?1:2)&&Time.time-lastBump>.3f){lastBump=Time.time;if(duct)Clank(TempAudio.Thud,.5f);else TempAudio.PlayAt(TempAudio.Thud,from,.5f);}
                     speed*=.15f;
                 }
-                if(NavMesh.SamplePosition(to,out var ground,.4f,NavMesh.AllAreas))to=ground.position;else to=from;
+                if(duct)to.y=from.y;
+                else if(NavMesh.SamplePosition(to,out var ground,.4f,NavMesh.AllAreas))to=ground.position;else to=from;
                 car.position=to;
             }
             if(motor!=null)motor.pitch=recorded?.92f+.28f*Mathf.Abs(speed)/TopSpeed:.75f+.9f*Mathf.Abs(speed)/TopSpeed;

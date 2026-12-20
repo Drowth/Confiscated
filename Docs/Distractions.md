@@ -19,22 +19,29 @@ Neither exists in the demo: the components are only added when `DemoBuild.On` is
 - The car has its own camera. The player's camera is switched off, not moved, and the ears stay with the body.
 - Staff within 16 m go after it, same pull as the duck, and keep after it wherever it's driven. A boot to it for three
   seconds flattens it; drive out from under him (1.6 m) and he gives chase again. It is quicker than he is.
-- Battery: 20 seconds. Let go early and the car waits where it stopped with the charge it has left; F picks it back up
-  and the next drive carries on from there. Staff already after it can still get there first and stamp on it.
+- Battery: 20 seconds of driving. Only the motor uses it: sitting still with the headlights on costs nothing. Let go
+  early and the car waits where it stopped with the charge it has left; F picks it back up and the next drive carries on
+  from there. Staff already after it can still get there first and stamp on it.
 - Run flat, or stamped on, and another car is put out on the Classroom 4 teacher's desk, fully charged. There is always
   a car to be had, so the vent below can always be tried again.
 
 ## What the car is for: the air vent and the key cabinet (`AirVent.cs`)
 
-- The school office key cabinet (where the STORE key hangs) is under a padlocked steel cover. The cover's key is down an
-  air vent at the foot of the wall under the cabinet, too small for anyone but the car.
-- Drive the car up to the vent (within 0.7 m of its mouth) and it goes in by itself: the view goes dark, two bumps and a
-  jangle, and about two seconds later it is back out with the CABINET KEY. The battery does not run down in the duct.
-  The key is yours the moment the car is out.
+- The school office key cabinet (where the STORE key hangs) is under a padlocked steel cover. The cover's key is at the
+  far end of an air duct. Its vent is at the foot of the wall under the cabinet, too small for anyone but the car.
+- Drive the car up to the vent (within 0.7 m) and it is in the duct, and you are still driving it, on its own camera
+  with the tape look. The duct is dark: the headlights are the only light, bar a glimmer at the way out and off the key.
+- The duct is a small maze (the `Plan` rows at the top of `AirVent.cs`: `#` wall, `S` way in, `E` way out, `K` key;
+  0.8 m squares, 0.5 m high). Touch the key and it hooks onto the car. Drive back to the way out, just behind where you
+  came in, and the car is back at the vent with the CABINET KEY, which is yours from then on.
+- In the duct the car crawls (2.2 m/s) and the battery runs at half rate. Staff cannot hear it in there, and anyone who
+  was after it gives up when it goes in.
+- Never stuck: let go, a balloon, or a catch while in the duct rolls the car back out to the vent without the key (the
+  key goes back to its spot). Flat in the duct: the key goes back and a new car is in Classroom 4.
 - F on the cover then unlocks it and the cabinet works as before (read the tags, wrong key jangles).
 - Objective line while the cabinet is shut: fetch the car, then drive it into the vent, then unlock the cabinet.
-- Vent and cover are built in code from where the cabinet stands (primitives, placeholder look). The scene is untouched.
-  If the vent finds no bare wall or no floor in front of it, nothing is locked and the cabinet is as it was.
+- Vent, duct and cover are built in code (primitives, placeholder look). The duct sits 30 m straight down under the
+  vent. The scene is untouched. If the vent finds no bare wall or no floor in front of it, nothing is locked.
 - Demo: none of this. The cabinet is open as before.
 - You are standing in plain sight the whole time. Anyone who isn't after the car can still see and catch you;
   the car view says so ("HE'S SEEN YOU!") when someone is chasing you rather than it.

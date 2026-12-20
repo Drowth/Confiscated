@@ -457,6 +457,8 @@ namespace Confiscated
             if(Time.time<smashEnds)return;
             ToysSmashed++;TempAudio.PlayAt(TempAudio.Caught,at,.35f);Destroy(toyTarget);EndToy();
         }
+        /// <summary>The toy has gone where he can't follow (the RC car, down the air vent).</summary>
+        public void ForgetToy(GameObject toy){if(toyHunt&&toyTarget==toy)EndToy();}
         void EndToy()
         {
             toyHunt=false;smashing=false;toyTarget=null;

@@ -1,35 +1,52 @@
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.UI;
 
 namespace Confiscated
 {
     /// <summary>
     /// Full game only: what the RC car is for (Docs/Distractions.md). The school office key cabinet is shut under a padlocked
-    /// cover, and the cover's key is down an air vent at the foot of the wall beside it, far too small for anyone but the car.
-    /// Drive the car into the vent and it comes back out with the key; F on the cover then opens the cabinet as before.
-    /// Vent and cover are made here at run time from where the cabinet stands, so the hand-built scene is not touched; if
-    /// the vent finds no wall or no floor to stand on, nothing is locked and the cabinet works as it always did.
+    /// cover, and the cover's key is at the far end of an air duct whose vent is at the foot of the wall beside it, far too
+    /// small for anyone but the car. Drive the car into the vent and you are in the duct, on the car's own camera, still
+    /// driving: it is dark, the headlights are all there is, the key hooks onto the car when it is touched, and the car has
+    /// to be driven back out with it. F on the cover then opens the cabinet as before.
+    /// Vent, duct and cover are made here at run time from where the cabinet stands, so the hand-built scene is not touched
+    /// (the duct is a small maze of boxes well under the floor); if the vent finds no wall or no floor to stand on, nothing
+    /// is locked and the cabinet works as it always did. Nothing here can strand the player: let go, or be interrupted, and
+    /// the car rolls back out to the vent without the key; run flat and there is another car in Classroom 4.
     /// </summary>
     public sealed class AirVent : Interactable
     {
-        const float Reach=.7f,InSeconds=.6f,HoldSeconds=1.5f;
+        const float Reach=.7f,Cell=.8f,Height=.5f,Depth=30;
+        /// <summary>The duct from above, north at the top: # solid, S where the car comes in, E the way back out, K the key.</summary>
+        static readonly string[] Plan=
+        {
+            "#########",
+            "#K#.....#",
+            "#.#.###.#",
+            "#.#...#.#",
+            "#.###.#.#",
+            "#.....#.#",
+            "#####.#.#",
+            "#...S...#",
+            "####E####"
+        };
         const int Solid=~(1<<2);
-        static readonly Color Steel=new(.2f,.27f,.25f),Dark=new(.03f,.035f,.04f),Tin=new(.62f,.63f,.58f),Brass=new(.86f,.68f,.2f);
+        static readonly Color Steel=new(.2f,.27f,.25f),Dark=new(.03f,.035f,.04f),Tin=new(.62f,.63f,.58f),Brass=new(.86f,.68f,.2f),Duct=new(.2f,.21f,.21f);
         static AirVent instance;
         public static bool KeyFetched=>instance!=null&&instance.fetched;
         public static bool CabinetLocked=>instance!=null&&instance.cover!=null;
+        /// <summary>The car is down in the duct: no floor staff can walk on there, only the duct's own walls.</summary>
+        public static bool InDuct=>instance!=null&&instance.inDuct;
         /// <summary>The task line while the cabinet is still shut, or null once it is open (or was never locked).</summary>
         public static string Objective=>!CabinetLocked?null:instance.fetched?"Unlock the key cabinet in the SCHOOL OFFICE.":
             RcCarDriver.Owned?"Drive the RC CAR into the AIR VENT by the key cabinet in the SCHOOL OFFICE.":
             "Fetch the RC CAR from CLASSROOM 4 for the AIR VENT in the SCHOOL OFFICE.";
 
-        bool fetched;GameObject cover;Material paint;
-        Vector3 mouth,inside,outward;
-        RcCarDriver driver;float entered=-1;Vector3 from;Quaternion facing;int rattles;
-        Image dark;float shade;
+        bool fetched;GameObject cover;Material paint;readonly System.Collections.Generic.Dictionary<Color,Material> paints=new();
+        Vector3 mouth,outward,start,exit,keySpot;
+        Transform duct,key;RcCarDriver driver;bool inDuct,carrying,armed=true;
 
-        void OnDestroy(){if(dark!=null)Destroy(dark.gameObject);if(instance==this)instance=null;}
+        void OnDestroy(){if(duct!=null)Destroy(duct.gameObject);if(instance==this)instance=null;}
 
         /// <summary>Called once the school is up (Distractions.SpawnPickups).</summary>
         public static void Install()
@@ -56,7 +73,7 @@ namespace Confiscated
 
         void Build(KeyCabinet cabinet,Vector3 stand,Vector3 d)
         {
-            mouth=stand;outward=d;inside=transform.position-d*.45f;
+            mouth=stand;outward=d;
             // A lit material the school already uses (the cabinet's own board), so nothing new has to be in the build.
             foreach(var r in cabinet.GetComponentsInChildren<Renderer>(true))if(r.name=="Back board"&&r.sharedMaterial!=null){paint=r.sharedMaterial;break;}
             // The duct: a tin frame round a black mouth, its grille unscrewed and leant against the wall beside it.
@@ -87,79 +104,132 @@ namespace Confiscated
             Slab(cover.transform,"Padlock",new Vector3(0,-.09f,face+.014f),new Vector3(.09f,.1f,.03f),Brass,0);
             var shell=cover.AddComponent<BoxCollider>();shell.size=new Vector3(wide,tall,deep+.04f);
             cover.AddComponent<CabinetCover>();
+            BuildDuct();
         }
-        void Slab(Transform parent,string name,Vector3 at,Vector3 size,Color colour,int layer=2)
+        /// <summary>
+        /// The duct itself, straight down under the vent where nothing else is: a floor, a lid and a block for every solid
+        /// square of the plan, all dull tin, with no light of its own but a glimmer at the way out and off the key.
+        /// </summary>
+        void BuildDuct()
+        {
+            duct=new GameObject("Air vent duct").transform;duct.position=transform.position+Vector3.down*Depth;
+            int rows=Plan.Length,cols=Plan[0].Length;
+            Vector3 At(int r,int c)=>duct.position+new Vector3((c-(cols-1)*.5f)*Cell,0,(rows-1-r)*Cell);
+            Vector3 middle=new Vector3(0,0,(rows-1)*.5f*Cell),span=new Vector3(cols*Cell,.1f,rows*Cell);
+            Slab(duct,"Floor",middle+Vector3.down*.05f,span,Duct,0,true);
+            Slab(duct,"Lid",middle+Vector3.up*(Height+.05f),span,Duct,0,true);
+            for(int r=0;r<rows;r++)for(int c=0;c<cols;c++)
+            {
+                char what=Plan[r][c];Vector3 local=At(r,c)-duct.position;
+                if(what=='#'){Slab(duct,"Duct wall",local+Vector3.up*Height*.5f,new Vector3(Cell,Height,Cell),Duct,0,true);continue;}
+                if(what=='S')start=At(r,c);
+                else if(what=='E')
+                {
+                    exit=At(r,c);
+                    Glimmer("Way out",local+Vector3.up*.3f,new Color(1,.93f,.76f),3,1.2f);
+                    Slab(duct,"Way out frame",local+new Vector3(0,Height*.5f,-Cell*.5f+.01f),new Vector3(Cell*.8f,Height*.8f,.02f),Tin,0,false);
+                }
+                else if(what=='K')
+                {
+                    keySpot=At(r,c);
+                    key=new GameObject("Cabinet key").transform;key.SetParent(duct,false);key.localPosition=local+Vector3.up*.12f;
+                    Slab(key,"Bow",new Vector3(0,.07f,0),new Vector3(.09f,.09f,.02f),Brass,0,false);
+                    Slab(key,"Shaft",new Vector3(0,-.03f,0),new Vector3(.025f,.14f,.02f),Brass,0,false);
+                    Slab(key,"Bit",new Vector3(.03f,-.08f,0),new Vector3(.05f,.03f,.02f),Brass,0,false);
+                    Glimmer("Key glint",local+Vector3.up*.3f,Brass,1.6f,.8f);
+                }
+            }
+        }
+        void Glimmer(string name,Vector3 local,Color colour,float range,float intensity)
+        {
+            var go=new GameObject(name);go.transform.SetParent(duct,false);go.transform.localPosition=local;
+            var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=colour;light.range=range;light.intensity=intensity;light.shadows=LightShadows.None;
+        }
+        void Slab(Transform parent,string name,Vector3 at,Vector3 size,Color colour,int layer=2,bool solid=false)
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.layer=layer;go.transform.SetParent(parent,false);
             go.transform.localPosition=at;go.transform.localScale=size;
-            var c=go.GetComponent<Collider>();if(c!=null){c.enabled=false;Destroy(c);}
-            Material m;
-            if(paint!=null){m=new Material(paint);if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",null);if(m.HasProperty("_BumpMap"))m.SetTexture("_BumpMap",null);}
-            else{var shader=Shader.Find("Universal Render Pipeline/Unlit");m=new Material(shader!=null?shader:Shader.Find("Sprites/Default"));}
-            m.color=colour;if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",colour);
+            if(!solid){var c=go.GetComponent<Collider>();if(c!=null){c.enabled=false;Destroy(c);}}
+            if(!paints.TryGetValue(colour,out var m)||m==null)
+            {
+                if(paint!=null){m=new Material(paint);if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",null);if(m.HasProperty("_BumpMap"))m.SetTexture("_BumpMap",null);}
+                else{var shader=Shader.Find("Universal Render Pipeline/Unlit");m=new Material(shader!=null?shader:Shader.Find("Sprites/Default"));}
+                m.color=colour;if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",colour);
+                paints[colour]=m;
+            }
             go.GetComponent<Renderer>().sharedMaterial=m;
         }
 
-        public override string GetPrompt(PlayerInteractor p)=>fetched?null:"An air vent, far too small for you. An RC CAR would fit.";
+        public override string GetPrompt(PlayerInteractor p)=>fetched?null:"An air vent, far too small for you. An RC CAR would fit: drive it in.";
         public override bool CanInteract(PlayerInteractor p)=>false;
         public override void Interact(PlayerInteractor p){}
 
+        static float Flat(Vector3 a,Vector3 b){a-=b;a.y=0;return a.magnitude;}
         /// <summary>
-        /// Asked every frame the car is being driven. True while the car is in the duct: it is carried in and back out from
-        /// here, so the driver neither steers it nor runs its battery down.
+        /// Run every frame the car is being driven: takes it down into the duct when it reaches the vent, hooks the key
+        /// onto it when it touches the key, and brings it back up when it reaches the way out.
         /// </summary>
-        public static bool Fetching(RcCarDriver by)
+        public static void Tick(RcCarDriver by)
         {
-            var v=instance;if(v==null||v.fetched||by==null||by.Car==null)return false;
+            var v=instance;if(v==null||by==null||by.Car==null)return;
             var car=by.Car.transform;
-            if(v.entered<0)
+            if(!v.inDuct)
             {
-                Vector3 gap=car.position-v.mouth;gap.y=0;
-                if(gap.sqrMagnitude>Reach*Reach)return false;
-                v.entered=Time.time;v.from=car.position;v.facing=car.rotation;v.rattles=0;v.driver=by;by.Halt();
-                HudController.Instance?.SetStatus("In it goes...",2);
+                if(v.fetched)return;
+                float gap=Flat(car.position,v.mouth);
+                // Just come out, or just set down: it has to be driven off and back before it goes in again.
+                if(!v.armed){if(gap>Reach+.35f)v.armed=true;return;}
+                if(gap>Reach)return;
+                v.inDuct=true;v.armed=false;v.driver=by;by.Halt();
+                car.SetPositionAndRotation(v.start,Quaternion.LookRotation(Vector3.forward));
+                // Whoever was after it has lost it down a hole in the wall.
+                var run=SchoolRunController.Instance;
+                if(run!=null){if(run.caretaker!=null)run.caretaker.ForgetToy(by.Car);if(run.secondStaff!=null)run.secondStaff.ForgetToy(by.Car);}
+                HudController.Instance?.SetStatus("In the vent. Find the key, then drive back out the way you came.",4);
+                return;
             }
-            float t=Time.time-v.entered;var inward=Quaternion.LookRotation(-v.outward);
-            if(t<InSeconds){float k=Mathf.SmoothStep(0,1,t/InSeconds);car.SetPositionAndRotation(Vector3.Lerp(v.from,v.inside,k),Quaternion.Slerp(v.facing,inward,k));}
-            else car.SetPositionAndRotation(v.inside,inward);
-            // Two bumps along the duct, then the key.
-            if(v.rattles<3&&t>InSeconds+v.rattles*.45f){v.rattles++;by.Clank(v.rattles<3?TempAudio.Thud:TempAudio.Jingle,.6f);}
-            if(t<InSeconds+HoldSeconds)return true;
-            car.SetPositionAndRotation(v.mouth,Quaternion.LookRotation(v.outward));
-            v.entered=-1;v.fetched=true;
+            if(!v.carrying&&v.key!=null&&Flat(car.position,v.keySpot)<.5f)
+            {
+                v.carrying=true;v.key.SetParent(car,false);v.key.localPosition=new Vector3(0,.26f,-.1f);v.key.localRotation=Quaternion.identity;
+                by.Clank(TempAudio.Jingle,.7f);
+                HudController.Instance?.SetStatus("Key hooked on! Now drive it back out.",4);
+            }
+            float left=Flat(car.position,v.exit);
+            if(!v.armed){if(left>Cell*1.2f)v.armed=true;return;}
+            if(left>Cell*.45f)return;
+            bool got=v.carrying;
+            v.Surface(by.Car,true);by.Halt();
+            if(!got){HudController.Instance?.SetStatus("Back out, but no key. It's still in there.",3);return;}
+            v.fetched=true;
             ItemCodex.PickUp(Items.CabinetKey);
-            HudController.Instance?.SetStatus("The car's back out with the CABINET KEY hooked on its aerial!",4);
-            return false;
+            HudController.Instance?.SetStatus("The car's out with the CABINET KEY! Unlock the key cabinet.",4);
         }
-        /// <summary>The drive ended part-way down the duct: the car is put back at the mouth, where it can be reached.</summary>
+        /// <summary>Up out of the duct to the vent mouth. Without <paramref name="keep"/> the key goes back where it was found.</summary>
+        void Surface(GameObject car,bool keep)
+        {
+            inDuct=false;armed=false;
+            if(car!=null)car.transform.SetPositionAndRotation(mouth,Quaternion.LookRotation(outward));
+            if(!carrying||key==null)return;
+            carrying=false;
+            if(keep){Destroy(key.gameObject);key=null;return;}
+            key.SetParent(duct,false);key.position=keySpot+Vector3.up*.12f;key.rotation=Quaternion.identity;
+        }
+        /// <summary>
+        /// The drive ended down in the duct (let go, interrupted, flat): the car rolls back out to the vent, where it can be
+        /// reached, and the key stays behind. Called before the car is parked or scrapped.
+        /// </summary>
         public static void Eject(GameObject car)
         {
-            var v=instance;if(v==null||v.entered<0)return;
-            v.entered=-1;if(car!=null)car.transform.SetPositionAndRotation(v.mouth,Quaternion.LookRotation(v.outward));
+            var v=instance;if(v==null||!v.inDuct)return;
+            v.Surface(car,false);v.armed=true;
         }
         internal static void Unlock()
         {
             var v=instance;if(v==null||v.cover==null)return;
             Destroy(v.cover);v.cover=null;
         }
-
-        void Update()
-        {
-            if(entered>=0&&(driver==null||!driver.Driving))entered=-1;
-            // The duct is dark: the car's view blacks out on the way in and clears on the way out.
-            float target=entered>=0?1:0;if(shade==target)return;
-            shade=Mathf.MoveTowards(shade,target,Time.deltaTime*4);
-            if(dark==null)
-            {
-                if(HudController.Instance==null)return;
-                var go=new GameObject("Air vent dark",typeof(RectTransform),typeof(Image));
-                go.transform.SetParent(HudController.Instance.GetComponentInParent<Canvas>().transform,false);go.transform.SetAsFirstSibling();
-                var r=go.GetComponent<RectTransform>();r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=r.offsetMax=Vector2.zero;
-                dark=go.GetComponent<Image>();dark.raycastTarget=false;
-            }
-            dark.color=new Color(0,0,0,shade);
-            if(dark.gameObject.activeSelf!=shade>0)dark.gameObject.SetActive(shade>0);
-        }
+        // Belt and braces: the drive ended without Eject being reached.
+        void Update(){if(inDuct&&(driver==null||!driver.Driving))Surface(driver!=null?driver.Car:null,false);}
     }
 
     /// <summary>The padlocked steel cover over the key cabinet. Opens with the key the car brings out of the vent.</summary>
