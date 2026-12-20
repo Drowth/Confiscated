@@ -81,7 +81,7 @@ namespace Confiscated
             float said=DarkModeDialogue.PlayWorldVoice(DarkModeDialogue.PowerOut);
             HudController.Instance?.SetBark(DarkModeDialogue.PowerOut.Caption,said+1);
             yield return new WaitForSeconds(Mathf.Max(said,2.5f)+.4f);
-            HudController.Instance?.SetBark(DarkModeDialogue.TorchThought,8);
+            HudController.Instance?.SetBark(DarkModeDialogue.TorchThought,Mathf.Max(8,SmithVoice.Play("SmithTorch")+.5f));
         }
         void CaptureLighting()
         {

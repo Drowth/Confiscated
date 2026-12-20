@@ -113,7 +113,7 @@ namespace Confiscated
             if(skipHeld>.65f){Finish(true);return;}
             bool next=(kb!=null&&(kb.spaceKey.wasPressedThisFrame||kb.enterKey.wasPressedThisFrame))||
                 (mouse!=null&&mouse.leftButton.wasPressedThisFrame)||(pad!=null&&pad.buttonSouth.wasPressedThisFrame);
-            if(now-beatAt>Seconds[beat]||(next&&now-beatAt>.35f))
+            if(now-beatAt>Mathf.Max(Seconds[beat],voiced+.4f)||(next&&now-beatAt>.35f))
             {
                 beat++;
                 if(beat==Lines.Length){Finish(next);return;}
@@ -152,9 +152,10 @@ namespace Confiscated
                 {hiddenCanvases.Add(other);other.enabled=false;}
         }
 
+        float voiced;
         void SetBeat()
         {
-            caption.text=Lines[beat];progress.text=beat<4?(stage!=null?"MEMORY  ":"PAGE 1  /  ")+(beat+1)+" OF 4":"PAGE 1  /  THE PLAN";
+            caption.text=Lines[beat];voiced=SmithVoice.Play("SmithDiary"+(beat+1));progress.text=beat<4?(stage!=null?"MEMORY  ":"PAGE 1  /  ")+(beat+1)+" OF 4":"PAGE 1  /  THE PLAN";
             if(stage!=null)
             {
                 stage.ShowBeat(beat);
@@ -174,7 +175,7 @@ namespace Confiscated
         void Finish(bool skipped=false)
         {
             if(ending)return;ending=true;
-            Showing=false;
+            Showing=false;SmithVoice.Stop();
             music?.Release(skipped);music=null;
             Time.timeScale=oldTime;
             if(movement!=null){movement.MovementLocked=oldMove;movement.LookLocked=oldLook;}

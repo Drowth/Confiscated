@@ -279,7 +279,7 @@ namespace Confiscated
             if (!RoundStarted || GameManager.Instance == null || !GameManager.Instance.IsPlaying) return;
             string next;
             if (Count == 5) next = period.Player.HasPhone ? "Escape through the MAIN ENTRANCE." : "Retrieve your phone from your locker.";
-            else if (stolen.Count > 0) next = MagpieStudent.Objective ?? "A pupil took something of yours. Hit her with a BALL and she'll drop it.";
+            else if (stolen.Count > 0) next = MagpieStudent.Objective ?? "MAGGIE took something of yours. Hit her with a BALL and she'll drop it.";
             else if (!Has(0)) next = period.Player.GetComponent<PlayerInventory>().HasCarried(InventoryItemKind.OfficeKey)?"Use the OFFICE KEY. Recover your phone from the CONFISCATED box in the caretaker's office.":"Take the OFFICE KEY from the caretaker's trolley in DINING HALL.";
             else if (!CorridorDoorsReleased) next = "Press the BLUE DOORS button on the caretaker's workbench.";
             else if (!HasBoltCutters&&!Has(1)) next = "Take the BOLT CUTTERS from the table in EQUIPMENT.";

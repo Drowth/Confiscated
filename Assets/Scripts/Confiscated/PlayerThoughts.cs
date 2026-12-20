@@ -66,7 +66,7 @@ namespace Confiscated
         {
             if(panel==null)Build();
             text.text=thought;panel.SetActive(true);Count++;
-            until=Time.time+Mathf.Max(3.5f,thought.Length/13f);
+            until=Time.time+Mathf.Max(3.5f,thought.Length/13f,SmithVoice.Think(thought)+.5f);
         }
 
         void Build()

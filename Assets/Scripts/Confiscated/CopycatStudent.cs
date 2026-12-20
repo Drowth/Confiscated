@@ -149,7 +149,7 @@ namespace Confiscated
                     delta.magnitude<=TriggerDistance&&Vector3.Dot(transform.forward,delta.normalized)>.25f&&ClearView(player))
                 {
                     triggered=true;
-                    if(hiding)PlayerThoughts.Instance?.Think("Someone else is in here... hiding in the shelves.");
+                    if(hiding)PlayerThoughts.Instance?.Think(SmithVoice.CopycatLine);
                 }
                 Animate();return;
             }
