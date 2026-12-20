@@ -15,13 +15,16 @@ A pupil who steals from the player, and the one threat that is chased rather tha
   whichever wander point is farthest from him at 3.3 m/s, picking a new one as he closes, and after 45 s she flags to
   2.1 m/s. The snatch is a small noise (12 m) staff can hear.
 - While she has a belonging the objective slip reads "A pupil has your X. Hit her with a BALL and she'll drop it."
-- Hit her with a thrown ball that is still moving (within 0.5 m of her): "Ow! That hurt!" (`MagpieOw`, subtitle only
-  until recorded), the ball bounces off her, and the thing lands on the floor beside her as its own 3D model
+- Hit her with a thrown ball that is still moving (within 0.5 m of her): "All right, all right! Have it back." (`MagpieGiveBack`), the ball bounces off her, and the thing lands on the floor beside her as its own 3D model
   (`MagpieDrop`, copied from the pickup; ball and duck from their toy models; a gold block for a sweet). F picks it up.
   The objective slip reads "She dropped your X. Pick it up before she comes back."
 - She then runs away from him for 10 s (`Phase.Bolt`), goes back to her rounds, and snatches again if she sees him.
-- Touching her (1.25 m) still gets it handed straight back, and the photographer's flash makes her drop it.
-- A ball that hits her while she is running at him stops the attempt for 20 s.
+- Touching her does nothing (removed 2026-12-20: Lee found players brushed her by accident as she turned away and got
+  the item straight back). The photographer's flash still makes her drop it.
+- No dead end: if she takes a belonging while he has no ball and none is lying about, a ball falls out of her pocket
+  beside him; and if she still has it after 120 s she loses interest and puts it down herself.
+- A ball that hits her while she is running at him stops the attempt for 20 s: "Ow! That hurt!" (`MagpieOw`, subtitle
+  only until recorded).
 - If he is caught or sent to detention while she has it, she drops it where she is.
 - A stolen belonging comes off the checklist (`SchoolRunController.Snatch`), so the main entrance stays locked and
   the staff pressure drops a step until it's back (`HandBack`). Its CONFISCATED box stays empty.
