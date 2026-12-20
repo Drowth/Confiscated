@@ -172,6 +172,7 @@ namespace Confiscated
             bool chaseBark = run != null && (run.RoundStarted || (run.caretaker.GetComponent<CaretakerPassCheck>()?.WitnessedOffence ?? false));
             if(!chaseBark && ComicDialogue.TrySpeak(text)){if(statusText!=null)statusText.text="";return;}
             if(DarkModeDialogue.Active&&DarkModeDialogue.TryCaption(text,out var darkLine))seconds=Mathf.Max(seconds,DarkModeDialogue.PlayWorldVoice(darkLine));
+            else seconds=Mathf.Max(seconds,ComicDialogue.PlayWorldVoice(text)+.3f);
             if (statusText == null) return;
             statusText.text = text ?? "";
             statusUntil = Time.time + seconds;
