@@ -28,7 +28,7 @@ namespace Confiscated
         RectTransform pocketsPage,codexPage;
         readonly List<(ItemCell cell,string id)> belongingCells=new(),pocketCells=new(),codexCells=new();
         Text pocketsEmpty,codexButton,codexCount;
-        static readonly string[] PocketItems={Items.Duck,Items.Glue,Items.Ball,Items.RcCar,Items.Sweets,Items.BoltCutters,Items.StoreKey};
+        static readonly string[] PocketItems={Items.Duck,Items.Glue,Items.Ball,Items.RcCar,Items.Sweets,Items.BoltCutters,Items.CabinetKey,Items.StoreKey};
         RectTransform remoteCover,usePanel;
         Canvas hudCanvas;
         bool hudWasEnabled;
@@ -215,6 +215,7 @@ namespace Confiscated
                 Items.RcCar=>player.GetComponent<RcCarDriver>()?.Charges??0,
                 Items.Sweets=>player.GetComponent<Sweets>()?.Count??0,
                 Items.BoltCutters=>run!=null&&run.HasBoltCutters?1:0,
+                Items.CabinetKey=>AirVent.KeyFetched&&AirVent.CabinetLocked?1:0,
                 Items.StoreKey=>run!=null&&run.HasStoreKey?1:0,
                 _=>0
             };

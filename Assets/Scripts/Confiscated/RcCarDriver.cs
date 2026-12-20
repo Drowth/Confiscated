@@ -11,6 +11,9 @@ namespace Confiscated
     /// lasts. Staff who hear it go after it the way they go after the duck (ClockworkDecoy.Lure), following it as it moves,
     /// and stamp on it if they get a boot to it. The player is left standing where they were, in plain sight, the whole time.
     /// The car has its own camera (the player's is switched off, never moved) and keeps to the floor staff can walk on.
+    /// Let go early and the car waits where it stopped with whatever charge it has left, to be picked back up with F; run
+    /// flat or stamped on, and another one is put out on the desk it came from, so there is always a car to be had.
+    /// It is also the only thing small enough for the school office air vent (AirVent).
     /// Lives on the player, added by PlayerInventory.
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,7 +25,10 @@ namespace Confiscated
         /// <summary>How strongly the chase's VHS tape look lies over the car's view (the chase itself is .28). F8 scales or removes it.</summary>
         const float TapeLook=.3f;
         static readonly Color Paper=new(.94f,.91f,.79f),Ink=new(.08f,.12f,.1f),Chalk=new(.93f,.91f,.78f),Charge=new(.86f,.68f,.2f),Low=new(.72f,.2f,.16f);
+        const string Another=" There's another on the teacher's desk in CLASSROOM 4.";
         static RcCarDriver instance;
+        /// <summary>The player has a car somewhere: in the bag, under the controller, or waiting on the floor.</summary>
+        public static bool Owned=>instance!=null&&instance.owned;
         public int Charges {get;private set;}
         public bool Driving {get;private set;}
         public float Battery {get;private set;}
@@ -30,6 +36,7 @@ namespace Confiscated
         PlayerInteractor player;FirstPersonController movement;
         Camera carCamera;AudioSource motor,starter;bool recorded;Light headlights;
         float speed,nextLure,lastBump;bool announced;
+        float charge=BatterySeconds;bool owned;
         GameObject hud;RectTransform fill;Image fillImage;Text label,warning;bool artFill;
 
         void Awake(){player=GetComponent<PlayerInteractor>();movement=GetComponent<FirstPersonController>();instance=this;}
@@ -39,7 +46,7 @@ namespace Confiscated
         public bool Collect()
         {
             if(Charges>=Capacity)return false;
-            Charges++;ItemCodex.PickUp(Items.RcCar);
+            Charges++;charge=BatterySeconds;owned=true;ItemCodex.PickUp(Items.RcCar);
             return true;
         }
         /// <summary>The car put down with G, switched off, and picked back up (ItemHotbar).</summary>
@@ -55,14 +62,16 @@ namespace Confiscated
             // Set off from the hotbar (ItemHotbar), never by a key of its own.
             if(!Driving)return;
             var game=GameManager.Instance;
-            if(Car==null){Stop("He's stamped your car flat!");return;}
+            if(Car==null){Stop("");return;}
             if(game==null||!game.IsPlaying||ComicDialogue.IsActive){Stop(null);return;}
             // Something else may hand the controls back (the library shadow letting go): they stay with the car.
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             if(Time.timeScale<=0||PauseMenu.IsOpen)return;
+            // Down the air vent it drives itself, and the battery is not run down for it.
+            if(AirVent.Fetching(this)){ShowHud();return;}
             if(Pressed&&Time.frameCount!=begunFrame){Stop("You've let go of the controller.");return;}
             Battery-=Time.deltaTime;
-            if(Battery<=0){Stop("The car's battery is flat.");return;}
+            if(Battery<=0){Battery=0;Stop("");return;}
             Drive();
             if(Time.time>=nextLure)Call();
             ShowHud();
@@ -73,7 +82,7 @@ namespace Confiscated
             var game=GameManager.Instance;
             if(Driving||player==null||player.ViewCamera==null||player.InputLocked||ComicDialogue.IsActive||Time.timeScale<=0||
                 Cursor.lockState!=CursorLockMode.Locked||game==null||!game.IsPlaying)return false;
-            if(Charges==0){HudController.Instance?.SetStatus("No RC car. It only had the one run in it.",3);return false;}
+            if(Charges==0){HudController.Instance?.SetStatus(owned?"Your RC car is where you left it. F picks it back up.":"No RC car."+Another,3);return false;}
             if(movement!=null&&(movement.Crouch>0||movement.MovementLocked||movement.LookLocked))
             {HudController.Instance?.SetStatus("Stand up to use the controller.",2);return false;}
             Vector3 forward=player.ViewCamera.transform.forward;forward.y=0;
@@ -117,7 +126,7 @@ namespace Confiscated
             else motor.Play();
 
             HuntVhsEffect.CarView=TapeLook;
-            Charges--;Driving=true;begunFrame=Time.frameCount;Battery=BatterySeconds;speed=0;nextLure=0;announced=false;
+            Charges--;Driving=true;begunFrame=Time.frameCount;Battery=charge;speed=0;nextLure=0;announced=false;
             player.InputLocked=true;if(movement!=null)movement.MovementLocked=movement.LookLocked=true;
             ContextualControlHints.Used(ContextualControlHints.Action.Car);
             HudController.Instance?.SetPrompt(null);
@@ -132,7 +141,22 @@ namespace Confiscated
         }
         void LateUpdate(){if(Driving)Seat();}
 
-        /// <summary>Back to your own eyes. The car is left where it stopped, dead, for whoever gets to it.</summary>
+        /// <summary>For the air vent: the car stops dead, and a clank is heard in the hand.</summary>
+        public void Halt()=>speed=0;
+        public void Clank(AudioClip clip,float volume){if(motor!=null&&clip!=null)motor.PlayOneShot(clip,volume);}
+        /// <summary>A waiting car was stamped on, or this one ran flat: the desk in Classroom 4 has another.</summary>
+        internal void Lost(string status)
+        {
+            if(!owned)return;
+            owned=false;charge=BatterySeconds;
+            foreach(var pickup in FindObjectsByType<DistractionPickup>(FindObjectsSortMode.None))if(pickup.car)pickup.PutBack();
+            if(status!=null)HudController.Instance?.SetStatus(status+Another,4);
+        }
+        /// <summary>
+        /// Back to your own eyes. With charge left the car waits where it stopped, switched off, for F to pick it back up
+        /// (staff already after it may still get there first). Flat, it is left for whoever gets to it. A null status is silent;
+        /// an empty one says only what became of the car.
+        /// </summary>
         void Stop(string status)
         {
             if(!Driving)return;
@@ -149,9 +173,16 @@ namespace Confiscated
             if(headlights!=null)Destroy(headlights.gameObject);
             headlights=null;
             if(starter!=null)starter.Stop();
-            if(Car!=null)Destroy(Car,WreckSeconds);
             if(hud!=null)hud.SetActive(false);
-            if(status!=null)HudController.Instance?.SetStatus(status,3);
+            AirVent.Eject(Car);
+            var left=Car;Car=null;
+            if(left==null)Lost(status==null?null:"He's stamped your car flat!");
+            else if(Battery<1){Destroy(left,WreckSeconds);Lost(status==null?null:"The car's battery is flat.");}
+            else
+            {
+                charge=Battery;ParkedCar.Make(left,this);
+                if(!string.IsNullOrEmpty(status))HudController.Instance?.SetStatus(status+" F picks the car back up.",4);
+            }
         }
 
         void Drive()
@@ -284,5 +315,27 @@ namespace Confiscated
             t.horizontalOverflow=HorizontalWrapMode.Overflow;Shadowed(t);return t;
         }
         static void Shadowed(Text t){var o=t.gameObject.AddComponent<Outline>();o.effectColor=new Color(0,0,0,.85f);o.effectDistance=new Vector2(1.5f,-1.5f);}
+    }
+
+    /// <summary>The car after the controller was let go: switched off where it stopped, charge kept, until F takes it back.</summary>
+    public sealed class ParkedCar : Interactable
+    {
+        RcCarDriver owner;bool taken;
+        public static void Make(GameObject car,RcCarDriver owner)
+        {
+            // A trigger on the Ignore Raycast layer, like anything put down with G: it blocks nobody.
+            var reach=car.AddComponent<SphereCollider>();reach.isTrigger=true;reach.radius=.32f;reach.center=new Vector3(0,.2f,0);
+            car.AddComponent<ParkedCar>().owner=owner;
+        }
+        bool Room=>owner!=null&&owner.Charges<RcCarDriver.Capacity;
+        public override string GetPrompt(PlayerInteractor p)=>Room?"F: pick the RC car back up":"You can't carry another one.";
+        public override bool CanInteract(PlayerInteractor p)=>Room;
+        public override void Interact(PlayerInteractor p)
+        {
+            if(!Room||!owner.Restore())return;
+            taken=true;TempAudio.Grab(transform.position);Destroy(gameObject);
+        }
+        // Stamped flat before it was fetched. (The school being torn down also lands here; there is nobody left to tell.)
+        void OnDestroy(){if(!taken&&owner!=null&&gameObject.scene.isLoaded)owner.Lost("He's stamped your car flat!");}
     }
 }

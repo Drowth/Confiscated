@@ -181,6 +181,8 @@ namespace Confiscated
                 Make("RC car - Classroom 4",true,desk);
             }
             else Make("RC car - Classroom 4",true,Spot("RC car pickup spot",ducks,classroom4,new Vector2(.5f,0)));
+            // What the car is for: the vent beside the school office key cabinet, and the cover its key unlocks.
+            AirVent.Install();
         }
         /// <summary>The dead end of the library maze (one of the shadow's alcoves, far from the glue) where Classroom 4's duck goes.</summary>
         const string MazeDuckAlcove="Alcove 9,7";
@@ -222,6 +224,12 @@ namespace Confiscated
         public GameObject visual;
         public bool Taken {get;private set;}
         void Start()=>CollectibleMotion.Attach(visual);
+        /// <summary>The car was lost (flat, or stamped on): another waits here.</summary>
+        public void PutBack()
+        {
+            Taken=false;if(visual!=null)visual.SetActive(true);
+            foreach(var collider in GetComponents<Collider>())collider.enabled=true;
+        }
         public override string GetPrompt(PlayerInteractor p)
         {
             if(Taken)return null;

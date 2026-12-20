@@ -21,7 +21,7 @@ namespace Confiscated
         public bool IsStore=>Label==KeyCabinet.StoreLabel;
         bool Taken=>IsStore&&SchoolRunController.Instance!=null&&SchoolRunController.Instance.HasStoreKey;
         public override string GetPrompt(PlayerInteractor p)=>CanInteract(p)?"Hold F: take this key (check its tag)":null;
-        public override bool CanInteract(PlayerInteractor p){var run=SchoolRunController.Instance;return run!=null&&run.RoundStarted&&!run.HasStoreKey;}
+        public override bool CanInteract(PlayerInteractor p){var run=SchoolRunController.Instance;return run!=null&&run.RoundStarted&&!run.HasStoreKey&&!AirVent.CabinetLocked;}
         public override void Interact(PlayerInteractor p)
         {
             if(!CanInteract(p))return;
