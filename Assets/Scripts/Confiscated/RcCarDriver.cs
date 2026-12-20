@@ -98,6 +98,13 @@ namespace Confiscated
             // Everything that asks for Camera.main (the cutouts, the library dark, the shadow lights) follows the car.
             seat.tag="MainCamera";view.enabled=false;carCamera.enabled=true;
             // Heard in the hand, not in the room: the ears stay with the body, which is the point.
+            // Headlights, on for as long as it's being driven: one warm beam from the nose, the torch's colour but shorter and wider.
+            var lamps=new GameObject("RC car headlights");lamps.transform.SetParent(Car.transform,false);
+            lamps.transform.localPosition=new Vector3(0,.13f,.2f);lamps.transform.localRotation=Quaternion.Euler(3,0,0);
+            headlights=lamps.AddComponent<Light>();headlights.type=LightType.Spot;headlights.color=new Color(1,.93f,.76f);
+            headlights.range=15;headlights.intensity=11;headlights.spotAngle=74;headlights.innerSpotAngle=42;
+            headlights.shadows=LightShadows.Soft;headlights.shadowBias=.02f;headlights.shadowNormalBias=.04f;headlights.shadowNearPlane=.04f;
+            headlights.renderMode=LightRenderMode.ForcePixel;
             motor=SchoolAudio.Create(Car);motor.clip=Distractions.Motor;motor.loop=true;motor.spatialBlend=0;
             // The recorded engine: the spin-up plays once, and the steady middle of the same take loops from the sample it ends on.
             var start=Resources.Load<AudioClip>("Audio/RCCarStart");recorded=Resources.Load<AudioClip>("Audio/RCCarMotor")!=null;
@@ -139,6 +146,8 @@ namespace Confiscated
             }
             if(movement!=null)movement.MovementLocked=movement.LookLocked=false;
             if(motor!=null)motor.Stop();
+            if(headlights!=null)Destroy(headlights.gameObject);
+            headlights=null;
             if(starter!=null)starter.Stop();
             if(Car!=null)Destroy(Car,WreckSeconds);
             if(hud!=null)hud.SetActive(false);
