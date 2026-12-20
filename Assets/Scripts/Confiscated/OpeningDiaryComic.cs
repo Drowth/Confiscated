@@ -13,7 +13,7 @@ namespace Confiscated
         {
             "First, my yo-yo. Apparently it was 'a distraction'.",
             "Then my game. I wasn't even playing it.",
-            "The skateboard went next. The wheels hadn't touched the floor.",
+            "The skateboard went next. The wheels hadn't even touched the floor.",
             "Even my robot. He says I'll get them back at the end of term. There's a box in his office from kids who left years ago.",
             "Now my phone makes five. I'm getting them all back today."
         };
