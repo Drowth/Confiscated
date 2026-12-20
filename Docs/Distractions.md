@@ -62,6 +62,9 @@ To move one, add an empty object to the scene named `Ball pickup spot`, `Ball pi
 | Ball model | `Assets/Art/Models/SchoolProps/Pickups/BouncyBall.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
 | Car model | `Assets/Art/Models/SchoolProps/Pickups/RCCar.fbx` | FBX in, 19 Dec; stand-in until the menu is run |
 | Bounce | `Assets/Resources/Audio/BallBounce1.wav`, `2`, `3` (recorded; one is picked per bounce, never the same twice running) | the stand-in thud |
+
+Bounce level: each bounce plays the recording plus a synthesised low thump. Half the sound is not positioned, so it never
+drops below half level with distance; the positioned half is full within 10 m and fades to 45 m (`Distractions.Bounce`).
 | Motor loop | `Assets/Resources/Audio/RCCarMotor.wav` (the steady middle of the engine take, 2.4 s, seamless; pitch rises a little with speed) | a generated buzz |
 | Engine start | `Assets/Resources/Audio/RCCarStart.wav` (the first 1.1 s of the same take; the loop starts on the sample it ends) | the loop starts at once |
 

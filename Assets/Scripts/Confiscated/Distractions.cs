@@ -16,9 +16,9 @@ namespace Confiscated
         public const float BallSize=.18f,CarLength=.42f;
         static readonly Color Red=new(.72f,.2f,.16f),Mustard=new(.86f,.68f,.2f),Green=new(.16f,.36f,.27f),Black=new(.09f,.09f,.1f);
         static readonly Dictionary<Color,Material> flats=new();
-        static PhysicsMaterial rubber;static AudioClip motor;static List<AudioClip> bounces;static int lastBounce=-1;
+        static PhysicsMaterial rubber;static AudioClip motor,thump;static List<AudioClip> bounces;static int lastBounce=-1;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset(){flats.Clear();rubber=null;motor=null;bounces=null;lastBounce=-1;}
+        static void Reset(){flats.Clear();rubber=null;motor=null;thump=null;bounces=null;lastBounce=-1;}
 
         /// <summary>A hotbar and codex picture from Resources/Art/Items. Null if the file isn't there.</summary>
         public static Sprite Icon(string name)
@@ -112,7 +112,6 @@ namespace Confiscated
 
         /// <summary>One of the recorded bounces (Resources/Audio/BallBounce1, 2, 3...; a lone BallBounce also counts), never the
         /// same one twice running; with none recorded, the stand-in thud.</summary>
-        const float BounceFullWithin=7,BounceHeardTo=34;
         public static void Bounce(Vector3 at,float loudness)
         {
             if(bounces==null)
@@ -128,13 +127,38 @@ namespace Confiscated
                 if(pick==lastBounce&&bounces.Count>1)pick=(pick+1)%bounces.Count;
                 lastBounce=pick;clip=bounces[pick];
             }
-            // Thrown well down a corridor: it has to carry back to the thrower, so it holds full level for the first few
-            // metres and fades in a straight line, where a plain one-shot would be a whisper by ten.
+            // It has to land like something hit the wall, and carry back to whoever threw it from the far end of a
+            // corridor. Half of it is not placed in the room at all, so distance can never take it below half level; the
+            // placed half holds full level for the first ten metres. Under the recording goes a short low thump for weight.
+            float level=Mathf.Clamp01(.45f+.75f*loudness);
+            Sound(at,clip,level);Sound(at,Thump,level*.9f);
+        }
+        const float BounceFullWithin=10,BounceHeardTo=45;
+        static void Sound(Vector3 at,AudioClip clip,float volume)
+        {
             var emitter=new GameObject("Ball bounce sound");emitter.transform.position=at;
-            var source=SchoolAudio.Create(emitter);source.clip=clip;source.spatialBlend=.85f;source.dopplerLevel=0;
+            var source=SchoolAudio.Create(emitter);source.clip=clip;source.spatialBlend=.5f;source.dopplerLevel=0;source.priority=32;
             source.rolloffMode=AudioRolloffMode.Linear;source.minDistance=BounceFullWithin;source.maxDistance=BounceHeardTo;
-            source.volume=.7f+.3f*Mathf.Clamp01(loudness);source.Play();
+            source.volume=volume;source.Play();
             Object.Destroy(emitter,clip.length+.1f);
+        }
+        /// <summary>The weight under a bounce: a quarter-second thump that drops from 170 Hz to 60, with a slap of noise on the front.</summary>
+        static AudioClip Thump
+        {
+            get
+            {
+                if(thump!=null)return thump;
+                const int rate=44100;int n=rate/4;var data=new float[n];float phase=0;var rng=new System.Random(7);
+                for(int i=0;i<n;i++)
+                {
+                    float t=i/(float)rate;
+                    phase+=2*Mathf.PI*(60+110*Mathf.Exp(-t*30))/rate;
+                    float slap=(float)(rng.NextDouble()*2-1)*Mathf.Exp(-t*220)*.5f;
+                    data[i]=Mathf.Clamp((Mathf.Sin(phase)*Mathf.Exp(-t*16)*.95f+slap)*Mathf.Min(1,t*2000),-1,1);
+                }
+                thump=AudioClip.Create("Temp_BallThump",n,1,rate,false);thump.SetData(data,0);
+                return thump;
+            }
         }
         /// <summary>Resources/Audio/RCCarMotor (a loop) if it has been recorded, otherwise a half-second buzz that loops cleanly.</summary>
         public static AudioClip Motor
