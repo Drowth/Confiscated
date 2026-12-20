@@ -112,6 +112,7 @@ namespace Confiscated
 
         /// <summary>One of the recorded bounces (Resources/Audio/BallBounce1, 2, 3...; a lone BallBounce also counts), never the
         /// same one twice running; with none recorded, the stand-in thud.</summary>
+        const float BounceFullWithin=7,BounceHeardTo=34;
         public static void Bounce(Vector3 at,float loudness)
         {
             if(bounces==null)
@@ -127,7 +128,13 @@ namespace Confiscated
                 if(pick==lastBounce&&bounces.Count>1)pick=(pick+1)%bounces.Count;
                 lastBounce=pick;clip=bounces[pick];
             }
-            TempAudio.PlayAt(clip,at,.35f+.65f*Mathf.Clamp01(loudness));
+            // Thrown well down a corridor: it has to carry back to the thrower, so it holds full level for the first few
+            // metres and fades in a straight line, where a plain one-shot would be a whisper by ten.
+            var emitter=new GameObject("Ball bounce sound");emitter.transform.position=at;
+            var source=SchoolAudio.Create(emitter);source.clip=clip;source.spatialBlend=.85f;source.dopplerLevel=0;
+            source.rolloffMode=AudioRolloffMode.Linear;source.minDistance=BounceFullWithin;source.maxDistance=BounceHeardTo;
+            source.volume=.7f+.3f*Mathf.Clamp01(loudness);source.Play();
+            Object.Destroy(emitter,clip.length+.1f);
         }
         /// <summary>Resources/Audio/RCCarMotor (a loop) if it has been recorded, otherwise a half-second buzz that loops cleanly.</summary>
         public static AudioClip Motor
