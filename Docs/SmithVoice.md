@@ -9,7 +9,7 @@ Without the file the line is text only, as before. The demo never plays them (`D
 | `SmithDiary2` | Then my game. I wasn't even playing it. | Opening diary |
 | `SmithDiary3` | The skateboard went next. The wheels hadn't even touched the floor. | Opening diary |
 | `SmithDiary4` | Even my robot. He says I'll get them back at the end of term. There's a box in his office from kids who left years ago. | Opening diary |
-| `SmithDiary5` | Now my phone makes five. I'm getting them all back today. | Opening diary |
+| `SmithDiary5` | Now my phone. I'm getting them all back today! | Opening diary |
 | `SmithClosing1` | Yo-yo. Game. Skateboard. Robot. Phone. All five. | Closing diary |
 | `SmithClosing2` | He'll be counting his keys all night. | Closing diary |
 | `SmithClosing3` | Everything back where it belongs. | Closing diary |
