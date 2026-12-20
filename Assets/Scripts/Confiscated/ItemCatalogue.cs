@@ -44,7 +44,7 @@ namespace Confiscated
             {
                 new Item{id=Items.Ball,name="Bouncy ball",picture=Distractions.Icon("T_Item_Ball"),blurb="Throw it and he goes after it, wherever it bounces. Get to it first and you can have it back.",use="3 to pick, left click to throw"},
                 new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds, and it's small enough to go where you can't.",use="4 to pick, left click to drive, again to stop"},
-                new Item{id=Items.CabinetKey,name="Cabinet key",picture=key,blurb="Fetched out of the air vent by the RC car. Opens the padlocked cover on the school office key cabinet.",use=""}
+                new Item{id=Items.CabinetKey,name="Cabinet key",picture=Distractions.Icon("T_Item_CabinetKey")??key,blurb="Fetched out of the air vent by the RC car. Opens the padlocked cover on the school office key cabinet.",use=""}
             });
             return all=list.ToArray();
         }

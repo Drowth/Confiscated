@@ -78,12 +78,17 @@ namespace Confiscated
             // A lit material the school already uses (the cabinet's own board), so nothing new has to be in the build.
             foreach(var r in cabinet.GetComponentsInChildren<Renderer>(true))if(r.name=="Back board"&&r.sharedMaterial!=null){paint=r.sharedMaterial;break;}
             // The duct: a tin frame round a black mouth, its grille unscrewed and leant against the wall beside it.
-            Slab(transform,"Frame",new Vector3(0,.21f,.012f),new Vector3(.64f,.46f,.024f),Tin);
-            Slab(transform,"Mouth",new Vector3(0,.19f,.016f),new Vector3(.52f,.38f,.024f),Dark);
+            // Each of these is a drawn picture if it has been made (Resources/Art/Vent), otherwise the boxes.
+            if(!Picture(transform,"Vent mouth",new Vector3(0,.23f,.03f),new Vector2(.69f,.46f),"T_Vent_Mouth",2))
+            {
+                Slab(transform,"Frame",new Vector3(0,.21f,.012f),new Vector3(.64f,.46f,.024f),Tin);
+                Slab(transform,"Mouth",new Vector3(0,.19f,.016f),new Vector3(.52f,.38f,.024f),Dark);
+            }
             var grille=new GameObject("Grille"){layer=2}.transform;grille.SetParent(transform,false);
             grille.localPosition=new Vector3(.68f,0,.1f);grille.localRotation=Quaternion.Euler(-14,0,0);
             Slab(grille,"Plate",new Vector3(0,.19f,0),new Vector3(.52f,.38f,.012f),Tin);
-            for(int i=0;i<5;i++)Slab(grille,"Slot",new Vector3(0,.07f+i*.06f,.007f),new Vector3(.42f,.022f,.004f),Dark);
+            if(!Picture(grille,"Grille picture",new Vector3(0,.19f,.008f),new Vector2(.57f,.38f),"T_Vent_Grille",2))
+                for(int i=0;i<5;i++)Slab(grille,"Slot",new Vector3(0,.07f+i*.06f,.007f),new Vector3(.42f,.022f,.004f),Dark);
             var box=gameObject.AddComponent<BoxCollider>();box.center=new Vector3(0,.21f,.03f);box.size=new Vector3(.64f,.46f,.06f);
 
             // The cover: a steel box over the whole cabinet, seam down the middle, padlock on the hasp.
@@ -100,9 +105,12 @@ namespace Confiscated
             cover=new GameObject("Key cabinet cover");cover.transform.SetPositionAndRotation(b.center,Quaternion.LookRotation(d));
             Slab(cover.transform,"Box",Vector3.zero,new Vector3(wide,tall,deep),Steel,0);
             float face=deep/2;
-            Slab(cover.transform,"Seam",new Vector3(0,0,face),new Vector3(.012f,tall-.04f,.006f),Dark,0);
-            Slab(cover.transform,"Hasp",new Vector3(0,-.02f,face+.004f),new Vector3(.2f,.05f,.01f),Tin,0);
-            Slab(cover.transform,"Padlock",new Vector3(0,-.09f,face+.014f),new Vector3(.09f,.1f,.03f),Brass,0);
+            if(!Picture(cover.transform,"Cover front",new Vector3(0,0,face+.004f),new Vector2(wide,tall),"T_CabinetCover",0))
+            {
+                Slab(cover.transform,"Seam",new Vector3(0,0,face),new Vector3(.012f,tall-.04f,.006f),Dark,0);
+                Slab(cover.transform,"Hasp",new Vector3(0,-.02f,face+.004f),new Vector3(.2f,.05f,.01f),Tin,0);
+                Slab(cover.transform,"Padlock",new Vector3(0,-.09f,face+.014f),new Vector3(.09f,.1f,.03f),Brass,0);
+            }
             var shell=cover.AddComponent<BoxCollider>();shell.size=new Vector3(wide,tall,deep+.04f);
             cover.AddComponent<CabinetCover>();
             BuildDuct();
@@ -129,15 +137,27 @@ namespace Confiscated
                 {
                     exit=At(r,c);
                     Glimmer("Way out",local+Vector3.up*.3f,new Color(1,.93f,.76f),3,1.2f);
-                    Slab(duct,"Way out frame",local+new Vector3(0,Height*.5f,-Cell*.5f+.01f),new Vector3(Cell*.8f,Height*.8f,.02f),Tin,0,false);
+                    if(!Picture(duct,"Way out picture",local+new Vector3(0,Height*.5f,-Cell*.5f+.012f),new Vector2(Cell,Height),"T_Vent_Exit",0))
+                        Slab(duct,"Way out frame",local+new Vector3(0,Height*.5f,-Cell*.5f+.01f),new Vector3(Cell*.8f,Height*.8f,.02f),Tin,0,false);
                 }
                 else if(what=='K')
                 {
                     keySpot=At(r,c);
                     key=new GameObject("Cabinet key").transform;key.SetParent(duct,false);key.localPosition=local+Vector3.up*.12f;
-                    Slab(key,"Bow",new Vector3(0,.07f,0),new Vector3(.09f,.09f,.02f),Brass,0,false);
-                    Slab(key,"Shaft",new Vector3(0,-.03f,0),new Vector3(.025f,.14f,.02f),Brass,0,false);
-                    Slab(key,"Bit",new Vector3(.03f,-.08f,0),new Vector3(.05f,.03f,.02f),Brass,0,false);
+                    // Its own drawn picture stood up and turned to the car, or three brass boxes.
+                    var drawn=Distractions.Icon("T_Item_CabinetKey");
+                    if(drawn!=null&&drawn.bounds.size.y>1e-4f)
+                    {
+                        var card=new GameObject("Picture").transform;card.SetParent(key,false);
+                        card.localScale=Vector3.one*(.24f/drawn.bounds.size.y);
+                        card.gameObject.AddComponent<SpriteRenderer>().sprite=drawn;card.gameObject.AddComponent<BillboardY>();
+                    }
+                    else
+                    {
+                        Slab(key,"Bow",new Vector3(0,.07f,0),new Vector3(.09f,.09f,.02f),Brass,0,false);
+                        Slab(key,"Shaft",new Vector3(0,-.03f,0),new Vector3(.025f,.14f,.02f),Brass,0,false);
+                        Slab(key,"Bit",new Vector3(.03f,-.08f,0),new Vector3(.05f,.03f,.02f),Brass,0,false);
+                    }
                     Glimmer("Key glint",local+Vector3.up*.3f,Brass,1.6f,.8f);
                 }
             }
@@ -146,6 +166,25 @@ namespace Confiscated
         {
             var go=new GameObject(name);go.transform.SetParent(duct,false);go.transform.localPosition=local;
             var light=go.AddComponent<Light>();light.type=LightType.Point;light.color=colour;light.range=range;light.intensity=intensity;light.shadows=LightShadows.None;
+        }
+        /// <summary>
+        /// A drawn picture from Resources/Art/Vent on a flat card facing out along the parent's +Z. False if it has not
+        /// been made, so the caller builds its boxes instead.
+        /// </summary>
+        bool Picture(Transform parent,string name,Vector3 at,Vector2 size,string picture,int layer)
+        {
+            var texture=Resources.Load<Texture2D>("Art/Vent/"+picture);if(texture==null)return false;
+            var go=GameObject.CreatePrimitive(PrimitiveType.Quad);go.name=name;go.layer=layer;go.transform.SetParent(parent,false);
+            go.transform.localPosition=at;go.transform.localRotation=Quaternion.Euler(0,180,0);go.transform.localScale=new Vector3(size.x,size.y,1);
+            var c=go.GetComponent<Collider>();if(c!=null){c.enabled=false;Destroy(c);}
+            Material m;
+            if(paint!=null){m=new Material(paint);if(m.HasProperty("_BumpMap"))m.SetTexture("_BumpMap",null);}
+            else{var shader=Shader.Find("Universal Render Pipeline/Unlit");m=new Material(shader!=null?shader:Shader.Find("Sprites/Default"));}
+            m.name=picture;m.mainTexture=texture;m.color=Color.white;
+            if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",texture);
+            if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",Color.white);
+            go.GetComponent<Renderer>().sharedMaterial=m;
+            return true;
         }
         void Skin(Renderer on,string picture,Vector2 tiles)
         {
