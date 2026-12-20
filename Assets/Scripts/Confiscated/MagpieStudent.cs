@@ -9,7 +9,7 @@ namespace Confiscated
     /// Full game only (Docs/Magpie.md). A light-fingered pupil who wanders the corridors humming the magpie rhyme. She
     /// spots a pupil, calls "Ooh, shiny!" and runs at him; reaching him she snatches his newest belonging (never the
     /// phone; a toy if that's all he has) and keeps hold of it, keeping away from him. Hit her with a thrown ball (or
-    /// catch her, or have the photographer's flash go off in her face) and she drops it on the floor, runs off for ten
+    /// have the photographer's flash go off in her face) and she drops it on the floor, runs off for ten
     /// seconds, then goes back to her rounds and will be after it again if she sees him. She is
     /// quicker than a walk and slower than a sprint, a duck, ball or RC car pulls her off him, glue holds her, and she
     /// won't follow into the library, a locker or under a desk. Put in by code, so the hand-built scene is not touched.
@@ -34,7 +34,7 @@ namespace Confiscated
             }
         }
         public const float SpotRange=9f,SnatchReach=1.05f,TagReach=1.25f,WalkSpeed=1.5f,RunSpeed=3.5f,FleeSpeed=3.3f,TiredSpeed=2.1f;
-        const float BoltSeconds=10f,SpotSeconds=.9f,LoseSeconds=3.5f,GiveUpDistance=16f,ToyRange=12f,AdmireSeconds=6f,FleeSeconds=45f,TagGrace=.5f,WanderHalfAngle=110f;
+        const float BoltSeconds=10f,BoredSeconds=120f,SpotSeconds=.9f,LoseSeconds=3.5f,GiveUpDistance=16f,ToyRange=12f,AdmireSeconds=6f,FleeSeconds=45f,TagGrace=.5f,WanderHalfAngle=110f;
         // Everywhere but the library floor (NavMesh area 3): that is the shadow's.
         const int Floor=~(1<<3);
         NavMeshAgent agent;SchoolRunController run;PlayerInteractor player;FirstPersonController legs;
@@ -59,7 +59,6 @@ namespace Confiscated
         public bool Carrying=>loot.Any;
         public bool Stuck=>Time.time<stuckUntil;
         public int Snatches{get;private set;}
-        public int Tags{get;private set;}
         public int Drops{get;private set;}
 
         public static void Install(SchoolRunController owner)
@@ -184,8 +183,10 @@ namespace Confiscated
                     break;
                 case Phase.Flee:
                     // No nest to run to: she keeps it and keeps away from him until she is caught, hit with a ball or startled.
-                    if(Time.time-phaseAt>TagGrace&&distance<=TagReach&&!CaretakerAI.PlayerHidden){Tagged();break;}
-                    if(Struck()){Say("MagpieOw","Ow! That hurt!",2f);Drop(true);break;}
+                    // Only a ball gets it off her: brushing past her as she turns to run used to hand it straight back.
+                    if(Time.time-phaseAt>TagGrace&&Struck()){Say("MagpieGiveBack","All right, all right! Have it back.",2.5f);Drop(true);break;}
+                    // So he can never be left without a way: hold it long enough and she loses interest and puts it down herself.
+                    if(Time.time-phaseAt>BoredSeconds){Drop(true);break;}
                     if(Stuck){Halt();break;}
                     Vector3 left=fleeTo-transform.position;left.y=0;
                     if(left.magnitude<1.2f||Time.time>=repickAt){fleeTo=Away(player.transform.position);repickAt=Time.time+6;}
@@ -249,7 +250,15 @@ namespace Confiscated
             loot=taken;phase=Phase.Flee;phaseAt=Time.time;Snatches++;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
             TempAudio.PlayAt(TempAudio.Buzz,transform.position,.6f);Say("MagpieFindersKeepers","Finders keepers!",2.2f);
             NoiseEvents.Emit(transform.position,12,"magpie");
-            PlayerThoughts.Instance?.Think("She's got my "+loot.Name+"! Catch her, or hit her with a ball and she'll drop it.");
+            PlayerThoughts.Instance?.Think("She's got my "+loot.Name+"! Hit her with a ball and she'll drop it.");
+            // With no ball in his pocket there would be no way to get it back, so one falls out of hers as she turns.
+            var thrower=player.GetComponent<BallThrower>();
+            if(loot.belonging>0&&thrower!=null&&thrower.Charges<=0&&FindAnyObjectByType<BouncyBall>()==null)
+            {
+                Vector3 toward=player.transform.position-transform.position;toward.y=0;toward=toward.sqrMagnitude>.01f?toward.normalized:transform.forward;
+                BouncyBall.Launch(transform.position+toward*.7f+Vector3.up*.25f,toward*.8f,null);
+                HudController.Instance?.SetStatus("A bouncy ball fell out of her pocket. Grab it and throw it at her.",4);
+            }
         }
         /// <summary>His newest belonging that isn't the phone; with none, a ball, a duck or a sweet.</summary>
         Loot Take()
@@ -264,7 +273,7 @@ namespace Confiscated
             var sweets=player.GetComponent<Sweets>();if(sweets!=null&&sweets.Spend())return new Loot{toy=Items.Sweets};
             return default;
         }
-        /// <summary>Back in his pockets: off her when she's tagged, or picked up from where she dropped it.</summary>
+        /// <summary>Back in his pockets, picked up from where she dropped it.</summary>
         public static void Give(PlayerInteractor to,Loot item)
         {
             if(to==null||!item.Any)return;
@@ -272,13 +281,6 @@ namespace Confiscated
             if(item.toy==Items.Ball)to.GetComponent<BallThrower>()?.TakeBack();
             else if(item.toy==Items.Duck)to.GetComponent<ClockworkDecoy>()?.Restore();
             else if(item.toy==Items.Sweets)Sweets.On(to).Collect(1);
-        }
-        void Tagged()
-        {
-            string what=loot.Name;Give(player,loot);loot=default;Tags++;
-            TempAudio.PlayAt(TempAudio.Pickup,transform.position,.6f);Say("MagpieGiveBack","All right, all right! Have it back.",2.5f);
-            HudController.Instance?.SetStatus("You got your "+what+" back.",3);
-            phase=Phase.Bolt;phaseAt=Time.time;roaming=false;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
         }
         /// <summary>It lands on the floor beside her as the thing itself, for him to pick up; she slopes off for a while.</summary>
         void Drop(bool sulk)
