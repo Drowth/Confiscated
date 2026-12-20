@@ -90,7 +90,18 @@ namespace Confiscated.EditorTools
             long bytes=Directory.GetFiles(player,"*",SearchOption.AllDirectories).Sum(p=>new FileInfo(p).Length);
             File.AppendAllText(ResultFile,$"Upload folder: {player}\nInstalled bytes: {bytes}\n");
             if(kind!=Kind.Itch)PointSteamUploadAt(kind,root,player);
-            Debug.Log("[ReleaseBuild] Ready for testing: "+player);
+            // Started by its exe, a Steam build hands over to Steam (SteamLeaderboard.RelaunchThroughSteam), which starts the
+            // INSTALLED copy: the build "tested" is the old one (2026-12-20: new voice lines "missing" from a fresh build).
+            // With SteamAppId set, Steam treats the exe as already launched by it, so THIS build runs. The launcher sits
+            // beside the upload folder, not in it, so it never ships.
+            string launcher=Path.Combine(root,"Play This Build.bat");
+            if(kind!=Kind.Itch)
+            {
+                uint id=kind==Kind.Demo?DemoBuild.AppId:SteamLeaderboard.AppId;
+                File.WriteAllText(launcher,"@echo off\r\nrem Runs THIS build. Started by its exe, a store build hands over to Steam, which starts the installed copy instead.\r\nset SteamAppId="+id+"\r\nset SteamGameId="+id+"\r\nstart \"\" \"%~dp0Windows\\Confiscated.exe\"\r\n");
+                File.AppendAllText(ResultFile,"To test this build: "+launcher+" (the exe alone starts the copy Steam has installed)\n");
+            }
+            Debug.Log("[ReleaseBuild] Ready for testing: "+(kind==Kind.Itch?player:launcher+"  (do not start the exe directly: Steam would run the installed copy instead)"));
         }
         /// <summary>
         /// Rewrites ContentRoot and Desc in Tools/steam/app_build_&lt;app id&gt;.vdf so the steamcmd upload sends THIS build.
