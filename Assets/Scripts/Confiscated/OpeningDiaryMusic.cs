@@ -14,7 +14,8 @@ namespace Confiscated
             music.source=SchoolAudio.Create(go,SchoolAudio.Channel.Music);music.source.clip=clip;
             music.source.spatialBlend=0;music.source.loop=false;music.source.volume=0;music.startedAt=Time.unscaledTime;music.source.Play();return music;
         }
-        public void Release(bool skipped){transform.SetParent(null,true);if(skipped)FadeOut();}
+        /// <summary>The page has closed: fade out. Callers test the music with Unity's null check first, as it may already have faded and gone.</summary>
+        public void Release(){FadeOut();}
         public void FadeOut()
         {
             if(ending)return;ending=true;endedAt=Time.unscaledTime;endingVolume=source.volume;
@@ -22,7 +23,8 @@ namespace Confiscated
         }
         void Update()
         {
-            if(!ending&&Time.unscaledTime-startedAt>=20)FadeOut();
+            // The demo keeps its fixed 20 seconds; with Smith's recorded lines the page runs longer, so the full game plays until the page closes.
+            if(!ending&&DemoBuild.On&&Time.unscaledTime-startedAt>=20)FadeOut();
             if(ending)
             {
                 float t=(Time.unscaledTime-endedAt)/.65f;source.volume=endingVolume*(1-Mathf.Clamp01(t));

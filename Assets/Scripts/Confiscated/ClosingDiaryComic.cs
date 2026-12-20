@@ -103,7 +103,7 @@ namespace Confiscated
             if(skipHeld>.65f){Finish(true);return;}
             bool next=(kb!=null&&(kb.spaceKey.wasPressedThisFrame||kb.enterKey.wasPressedThisFrame))||
                 (mouse!=null&&mouse.leftButton.wasPressedThisFrame)||(pad!=null&&pad.buttonSouth.wasPressedThisFrame);
-            if(now-beatAt>Mathf.Max(Seconds[beat],voiced+.4f)||(next&&now-beatAt>.35f))
+            if(now-beatAt>Hold||(next&&now-beatAt>.35f))
             {
                 beat++;
                 if(beat==Lines.Length){Finish(next);return;}
@@ -131,6 +131,7 @@ namespace Confiscated
         }
 
         float voiced;
+        float Hold=>Mathf.Max(Seconds[beat],voiced+.4f);
         void SetBeat(){caption.text=Lines[beat];voiced=SmithVoice.Play("SmithClosing"+(beat+1));progress.text="LAST PAGE  /  "+(beat+1)+" OF 4";}
 
         /// <summary>True while the diary pages fill the screen: HUD ceremony (the new-objective slip) waits for it.</summary>
@@ -140,7 +141,7 @@ namespace Confiscated
         {
             if(ending)return;ending=true;
             Showing=false;SmithVoice.Stop();
-            music?.Release(skipped);music=null;
+            if(music!=null)music.Release();music=null;
             Time.timeScale=oldTime;
             foreach(var other in hiddenCanvases)if(other!=null)other.enabled=true;
             hiddenCanvases.Clear();

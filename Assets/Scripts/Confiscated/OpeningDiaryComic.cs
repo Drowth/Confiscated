@@ -113,7 +113,7 @@ namespace Confiscated
             if(skipHeld>.65f){Finish(true);return;}
             bool next=(kb!=null&&(kb.spaceKey.wasPressedThisFrame||kb.enterKey.wasPressedThisFrame))||
                 (mouse!=null&&mouse.leftButton.wasPressedThisFrame)||(pad!=null&&pad.buttonSouth.wasPressedThisFrame);
-            if(now-beatAt>Mathf.Max(Seconds[beat],voiced+.4f)||(next&&now-beatAt>.35f))
+            if(now-beatAt>Hold||(next&&now-beatAt>.35f))
             {
                 beat++;
                 if(beat==Lines.Length){Finish(next);return;}
@@ -122,7 +122,7 @@ namespace Confiscated
             group.alpha=Mathf.Clamp01((now-startedAt)/.35f);
             if(stage!=null)
             {
-                float elapsed=now-beatAt,duration=Seconds[beat];
+                float elapsed=now-beatAt,duration=Hold;
                 stage.Animate(beat,elapsed/duration);
                 float ink=elapsed<.22f?1-elapsed/.22f:beat<4&&duration-elapsed<.22f?1-(duration-elapsed)/.22f:0;
                 var shade=transition.color;shade.a=Mathf.Clamp01(ink);transition.color=shade;
@@ -153,6 +153,8 @@ namespace Confiscated
         }
 
         float voiced;
+        /// <summary>How long this caption stays up: its own time, or his recorded line plus a breath if that is longer.</summary>
+        float Hold=>Mathf.Max(Seconds[beat],voiced+.4f);
         void SetBeat()
         {
             caption.text=Lines[beat];voiced=SmithVoice.Play("SmithDiary"+(beat+1));progress.text=beat<4?(stage!=null?"MEMORY  ":"PAGE 1  /  ")+(beat+1)+" OF 4":"PAGE 1  /  THE PLAN";
@@ -176,7 +178,7 @@ namespace Confiscated
         {
             if(ending)return;ending=true;
             Showing=false;SmithVoice.Stop();
-            music?.Release(skipped);music=null;
+            if(music!=null)music.Release();music=null;
             Time.timeScale=oldTime;
             if(movement!=null){movement.MovementLocked=oldMove;movement.LookLocked=oldLook;}
             if(interactor!=null){interactor.InputLocked=oldInput;interactor.SuppressActionsThisFrame();}
