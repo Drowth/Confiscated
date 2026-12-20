@@ -31,7 +31,7 @@ namespace Confiscated
         {
             if(Instance==null)return Array.Empty<Item>();
             if(DemoBuild.On)return Instance.items;
-            if(all!=null&&all.Length==Instance.items.Length+2)return all;
+            if(all!=null&&all.Length==Instance.items.Length+3)return all;
             // Full game: one set of keys for everything (ItemHotbar), so the built asset's per-item hints are reworded on copies.
             var list=new List<Item>();
             foreach(var item in Instance.items)
@@ -39,10 +39,12 @@ namespace Confiscated
                 string use=item.id switch{Items.Duck=>"1 to pick, left click to drop",Items.Glue=>"2 to pick, left click to glue",Items.Torch=>"5 to pick, left click to switch on",_=>item.use};
                 list.Add(use==item.use?item:new Item{id=item.id,name=item.name,picture=item.picture,blurb=item.blurb,use=use});
             }
+            Sprite key=null;foreach(var item in Instance.items)if(item.id==Items.StoreKey)key=item.picture;
             list.AddRange(new[]
             {
                 new Item{id=Items.Ball,name="Bouncy ball",picture=Distractions.Icon("T_Item_Ball"),blurb="Throw it and he goes after it, wherever it bounces. Get to it first and you can have it back.",use="3 to pick, left click to throw"},
-                new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds.",use="4 to pick, left click to drive, again to stop"}
+                new Item{id=Items.RcCar,name="RC car",picture=Distractions.Icon("T_Item_RCCar"),blurb="Drive it past him and he'll follow it. You're left standing where you were, mind. The battery lasts twenty seconds, and it's small enough to go where you can't.",use="4 to pick, left click to drive, again to stop"},
+                new Item{id=Items.CabinetKey,name="Cabinet key",picture=key,blurb="Fetched out of the air vent by the RC car. Opens the padlocked cover on the school office key cabinet.",use=""}
             });
             return all=list.ToArray();
         }
@@ -62,7 +64,7 @@ namespace Confiscated
     {
         public const string Phone="phone",YoYo="yoyo",Handheld="handheld",Skateboard="skateboard",Robot="robot",
             Duck="duck",Glue="glue",Sweets="sweets",Football="football",BoltCutters="boltcutters",StoreKey="storekey",
-            OfficeKey="officekey",HallPass="hallpass",Newsletters="newsletters",Torch="torch",Ball="ball",RcCar="rccar";
+            OfficeKey="officekey",HallPass="hallpass",Newsletters="newsletters",Torch="torch",Ball="ball",RcCar="rccar",CabinetKey="cabinetkey";
         /// <summary>The five confiscated belongings, in SchoolRunController recovery-id order.</summary>
         public static readonly string[] Belongings={Phone,YoYo,Handheld,Skateboard,Robot};
         public static string For(InventoryItemKind kind)=>kind switch

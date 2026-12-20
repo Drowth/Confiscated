@@ -19,7 +19,23 @@ Neither exists in the demo: the components are only added when `DemoBuild.On` is
 - The car has its own camera. The player's camera is switched off, not moved, and the ears stay with the body.
 - Staff within 16 m go after it, same pull as the duck, and keep after it wherever it's driven. A boot to it for three
   seconds flattens it; drive out from under him (1.6 m) and he gives chase again. It is quicker than he is.
-- Battery: 20 seconds, one drive. When it runs flat, or you let go, the car is left dead where it stopped.
+- Battery: 20 seconds. Let go early and the car waits where it stopped with the charge it has left; F picks it back up
+  and the next drive carries on from there. Staff already after it can still get there first and stamp on it.
+- Run flat, or stamped on, and another car is put out on the Classroom 4 teacher's desk, fully charged. There is always
+  a car to be had, so the vent below can always be tried again.
+
+## What the car is for: the air vent and the key cabinet (`AirVent.cs`)
+
+- The school office key cabinet (where the STORE key hangs) is under a padlocked steel cover. The cover's key is down an
+  air vent at the foot of the wall under the cabinet, too small for anyone but the car.
+- Drive the car up to the vent (within 0.7 m of its mouth) and it goes in by itself: the view goes dark, two bumps and a
+  jangle, and about two seconds later it is back out with the CABINET KEY. The battery does not run down in the duct.
+  The key is yours the moment the car is out.
+- F on the cover then unlocks it and the cabinet works as before (read the tags, wrong key jangles).
+- Objective line while the cabinet is shut: fetch the car, then drive it into the vent, then unlock the cabinet.
+- Vent and cover are built in code from where the cabinet stands (primitives, placeholder look). The scene is untouched.
+  If the vent finds no bare wall or no floor in front of it, nothing is locked and the cabinet is as it was.
+- Demo: none of this. The cabinet is open as before.
 - You are standing in plain sight the whole time. Anyone who isn't after the car can still see and catch you;
   the car view says so ("HE'S SEEN YOU!") when someone is chasing you rather than it.
 - It keeps to the NavMesh, so it goes where staff can walk and stops at walls, shut doors and anything solid.
