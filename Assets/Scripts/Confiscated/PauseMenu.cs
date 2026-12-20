@@ -39,7 +39,8 @@ namespace Confiscated
         static bool CanOpen()
         {
             var gm=GameManager.Instance;
-            return gm!=null&&!SceneFader.Busy&&gm.Current!=GameManager.State.Menu&&!SchoolTitleMenu.IsActive&&!ComicDialogue.IsActive;
+            return gm!=null&&!SceneFader.Busy&&gm.Current!=GameManager.State.Menu&&!SchoolTitleMenu.IsActive&&!ComicDialogue.IsActive
+                &&!OpeningDiaryComic.Showing&&!ClosingDiaryComic.Showing;
         }
         void Update()
         {
