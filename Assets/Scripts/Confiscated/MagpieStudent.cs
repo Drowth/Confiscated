@@ -50,7 +50,7 @@ namespace Confiscated
         {
             get
             {
-                if(instance!=null&&instance.loot.belonging>0)return "A pupil has your "+instance.loot.Name.ToUpperInvariant()+". Hit her with a BALL and she'll drop it.";
+                if(instance!=null&&instance.loot.belonging>0)return "MAGGIE has your "+instance.loot.Name.ToUpperInvariant()+". Hit her with a BALL and she'll drop it.";
                 foreach(var d in MagpieDrop.Live)if(d!=null&&d.Belonging)return "She dropped your "+d.Label.ToUpperInvariant()+". Pick it up before she comes back.";
                 return null;
             }
@@ -161,7 +161,7 @@ namespace Confiscated
                     {
                         phase=Phase.Spot;phaseAt=Time.time;Halt();Face(player.transform.position);
                         TempAudio.PlayAt(TempAudio.Warn,transform.position,.5f);Say("MagpieShiny","Ooh, shiny!",1.6f);
-                        if(!toldOnce){toldOnce=true;PlayerThoughts.Instance?.Think("The Magpie. She nicks anything she can reach. Run, or give her something else to look at.");}
+                        if(!toldOnce){toldOnce=true;PlayerThoughts.Instance?.Think(SmithVoice.MaggieLine);}
                     }
                     else Roam();
                     break;
@@ -250,7 +250,7 @@ namespace Confiscated
             loot=taken;phase=Phase.Flee;phaseAt=Time.time;Snatches++;fleeTo=Away(player.transform.position);repickAt=Time.time+6;
             TempAudio.PlayAt(TempAudio.Buzz,transform.position,.6f);Say("MagpieFindersKeepers","Finders keepers!",2.2f);
             NoiseEvents.Emit(transform.position,12,"magpie");
-            PlayerThoughts.Instance?.Think("She's got my "+loot.Name+"! Hit her with a ball and she'll drop it.");
+            PlayerThoughts.Instance?.Think(SmithVoice.StuffLine);
             // With no ball in his pocket there would be no way to get it back, so one falls out of hers as she turns.
             var thrower=player.GetComponent<BallThrower>();
             if(loot.belonging>0&&thrower!=null&&thrower.Charges<=0&&FindAnyObjectByType<BouncyBall>()==null)
@@ -358,7 +358,7 @@ namespace Confiscated
         {
             if(!clips.TryGetValue(clipName,out var clip)){clip=Resources.Load<AudioClip>("Audio/"+clipName);clips[clipName]=clip;}
             if(clip!=null&&voice!=null){voice.Stop();voice.clip=clip;voice.Play();seconds=Mathf.Max(seconds,clip.length+.3f);}
-            HudController.Instance?.SetBark("Magpie: "+line,seconds);
+            HudController.Instance?.SetBark("Maggie: "+line,seconds);
         }
         void Hum(bool on)
         {
@@ -429,7 +429,7 @@ namespace Confiscated
         }
         public static MagpieDrop Make(MagpieStudent.Loot item,Vector3 at)
         {
-            var root=new GameObject("Dropped by the Magpie");root.transform.position=at;
+            var root=new GameObject("Dropped by Maggie");root.transform.position=at;
             var reach=root.AddComponent<SphereCollider>();reach.isTrigger=true;reach.radius=.45f;reach.center=new Vector3(0,.4f,0);
             var drop=root.AddComponent<MagpieDrop>();drop.loot=item;
             drop.display=new GameObject("Dropped "+item.Name).transform;drop.display.SetParent(root.transform,false);drop.display.localPosition=new Vector3(0,.4f,0);

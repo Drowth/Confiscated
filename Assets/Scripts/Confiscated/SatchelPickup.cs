@@ -44,7 +44,7 @@ namespace Confiscated
             Held=true;Show(false);
             SchoolRunController.Instance?.GetComponent<EscapeRunFeedback>()?.PickupCue();
             HudController.Instance?.SetStatus("Taken: an old satchel. It isn't yours.",5);
-            PlayerThoughts.Instance?.Think("There's a name tag, but it's thick with dust. I know where this belongs.");
+            PlayerThoughts.Instance?.Think(SmithVoice.NameTagLine);
         }
 
         void Update()

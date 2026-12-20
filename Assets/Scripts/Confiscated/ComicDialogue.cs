@@ -71,6 +71,7 @@ namespace Confiscated
             ["Well, since you're clearly not busy… newsletters. Tray outside the caretaker's office. And be quick about it."]="ReedNewsletters",
             ["Smith, why aren't you in class? Show me your hall pass."]="CaretakerHallPass",
             ["Mr Reed's delivery? Straight to the tray and back. No other rooms, Smith."]="CaretakerDelivery",
+            ["This is the last straw."]="SmithLastStraw",
             // Miss Tenison, lights on. Until these are recorded she keeps the placeholder babble.
             [DetentionBlackboard.Introduction]="TenisonBoards",
             ["All three boards are clear. Clap the rubbers clean at the cleaning station."]="TenisonRubbers",

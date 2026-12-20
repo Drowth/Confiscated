@@ -1,4 +1,7 @@
-# The Magpie (full game only)
+# The Magpie, called Maggie in the game (full game only)
+
+Renamed 2026-12-20 at Lee's request: every line the player reads calls her MAGGIE (subtitles, Smith's thoughts, the
+objective slip, the empty-box prompt). Code, file and clip names keep `Magpie`. None of her recordings says the name.
 
 A pupil who steals from the player, and the one threat that is chased rather than run from. `MagpieStudent.cs`
 (`MagpieStudent`, `MagpieDrop`). She does not exist in the demo: `MagpieStudent.Install` returns when `DemoBuild.On`.
@@ -14,7 +17,7 @@ A pupil who steals from the player, and the one threat that is chased rather tha
 - "Finders keepers!" and she keeps hold of it. There is no nest (removed 2026-12-20 at Lee's request): she runs to
   whichever wander point is farthest from him at 3.3 m/s, picking a new one as he closes, and after 45 s she flags to
   2.1 m/s. The snatch is a small noise (12 m) staff can hear.
-- While she has a belonging the objective slip reads "A pupil has your X. Hit her with a BALL and she'll drop it."
+- While she has a belonging the objective slip reads "MAGGIE has your X. Hit her with a BALL and she'll drop it."
 - Hit her with a thrown ball that is still moving (within 0.5 m of her): "All right, all right! Have it back." (`MagpieGiveBack`), the ball bounces off her, and the thing lands on the floor beside her as its own 3D model
   (`MagpieDrop`, copied from the pickup; ball and duck from their toy models; a gold block for a sweet). F picks it up.
   The objective slip reads "She dropped your X. Pick it up before she comes back."
