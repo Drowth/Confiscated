@@ -278,10 +278,10 @@ namespace Confiscated
             string next;
             if (Count == 5) next = period.Player.HasPhone ? "Escape through the MAIN ENTRANCE." : "Retrieve your phone from your locker.";
             else if (stolen.Count > 0) next = "The MAGPIE took something. Catch her, or look in her NEST.";
-            else if (!Has(0)) next = period.Player.GetComponent<PlayerInventory>().HasCarried(InventoryItemKind.OfficeKey)?"Use the OFFICE KEY. Recover your phone from the office box.":"Take the OFFICE KEY from the trolley in DINING HALL.";
+            else if (!Has(0)) next = period.Player.GetComponent<PlayerInventory>().HasCarried(InventoryItemKind.OfficeKey)?"Use the OFFICE KEY. Recover your phone from the CONFISCATED box in the caretaker's office.":"Take the OFFICE KEY from the caretaker's trolley in DINING HALL.";
             else if (!CorridorDoorsReleased) next = "Press the BLUE DOORS button on the caretaker's workbench.";
-            else if (!HasBoltCutters&&!Has(1)) next = "Take bolt cutters from the checkout desk in EQUIPMENT.";
-            else if (!Has(1)) next = CageOpen?"Find the CONFISCATED box in DINING HALL.":"Hold F on the dining cage chain.";
+            else if (!HasBoltCutters&&!Has(1)) next = "Take the BOLT CUTTERS from the table in EQUIPMENT.";
+            else if (!Has(1)) next = CageOpen?"Find the CONFISCATED box in DINING HALL.":"Cut the chain on the cage in DINING HALL (hold F).";
             else if (!Has(2)) next = "Find the CONFISCATED box in the LIBRARY.";
             else if (!Has(3)) next = "Find the CONFISCATED box in EQUIPMENT.";
             else next = HasStoreKey?"Find the CONFISCATED box in STORE.":AirVent.Objective??"Take the STORE key from the key cabinet in the SCHOOL OFFICE.";

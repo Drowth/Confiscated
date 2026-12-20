@@ -67,7 +67,7 @@ namespace Confiscated
                 return run.Count == 5 ? "MAIN ENTRANCE - fetch your phone from your locker first." : "MAIN ENTRANCE - locked. Recover all five belongings to leave (" + run.Count + " / 5).";
             }
             if (SchoolRunController.Instance != null && runRequiredLevel > 0 && !IsUnlocked)
-                return SchoolRunController.Instance.CanOpenStorage(runRequiredLevel) ? "F: unlock " + runLockName : runRequiredLevel>=4?"STORE LOCKED - Find its key in EQUIPMENT.":"Lesson in progress. Recover your phone first.";
+                return SchoolRunController.Instance.CanOpenStorage(runRequiredLevel) ? "F: unlock " + runLockName : runRequiredLevel>=4?"STORE LOCKED - Its key is in the SCHOOL OFFICE key cabinet.":"Lesson in progress. Recover your phone first.";
             if (DetentionLocked) return "Detention. Clear all three blackboards, then clap the rubbers clean to leave.";
             if (!IsUnlocked) return mission != null && HasCarriedKey(player) ? "F: Unlock office" : "Locked. Find the office key on the dining-hall trolley.";
             if(!requestedOpen&&openAmount>.02f)
