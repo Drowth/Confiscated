@@ -22,6 +22,8 @@ Shader "Confiscated/Pencil Glass"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
    TEXTURE2D(_EdgeMap);SAMPLER(sampler_EdgeMap);
+   // Global, 0..1: the power is off and it is night outside (NightOutside).
+   float _OutdoorMoonlit;
    CBUFFER_START(UnityPerMaterial)
    float4 _BaseMap_ST;half4 _Tint;float _Opacity,_Night;
    CBUFFER_END
@@ -39,7 +41,7 @@ Shader "Confiscated/Pencil Glass"
     float opacity=saturate(_Opacity+streak*(.14+(1-pencil.r)*.16)+ink*.6);
     half3 colour=lerp(lerp(_Tint.rgb,pencil,.7),half3(.10,.16,.25),ink);
     // Against a night sky the pale strokes would glow: keep only a faint sheen.
-    return half4(colour*lerp(1,.3,_Night),opacity);
+    return half4(colour*lerp(1,.3,max(_Night,_OutdoorMoonlit)),opacity);
    }
    ENDHLSL
   }
