@@ -13,7 +13,7 @@ namespace Confiscated
     public sealed class PlayerThoughts : MonoBehaviour
     {
         public const string NoTorch="I really should get my torch from the locker.";
-        public const string Legend="The chatterbox said if I see anything in here... stand still and turn my torch off.";
+        public const string Legend="That kid said if I see anything in here... stand still and turn my torch off.";
         public static PlayerThoughts Instance {get;private set;}
         /// <summary>The rumour reminder plays once per session (a retry already remembers it).</summary>
         static bool legendRecalled;
